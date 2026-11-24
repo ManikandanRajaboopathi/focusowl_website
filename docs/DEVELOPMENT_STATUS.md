@@ -132,7 +132,7 @@ From `focus-owl-tech/` (script: `/tmp/opencode/verify_phase45b.sh`):
 
 ## Phase 4.6 — Day2Do Product Details Page (`/products/day2do`, `HeaderVariant = "a-classic"`)
 
-**Status:** complete — pending final sign-off from the user.
+**Status:** complete — pending final sign-off from the user. **Session checkpoint saved:** see `docs/SESSION_HANDOVER.md` (session-end checkpoint, commit `0f98e34`).
 
 ### Route
 
@@ -172,7 +172,7 @@ Applied after the initial Phase 4.6 implementation, per the user's visual review
 
 ### Verification (Phase 4.6 refinements)
 
-From `focus-owl-tech/` (script: `/tmp/opencode/verify_day2do.mjs`, headless Chrome CDP, extension-free `--user-data-dir=/tmp/opencode/chrome-profile`; dev server on port 3000):
+From `focus-owl-tech/` (headless Chrome CDP, extension-free browser profile; dev server on port 3000):
 
 | Check | Result |
 | --- | --- |
@@ -197,17 +197,17 @@ From `focus-owl-tech/` (script: `/tmp/opencode/verify_day2do.mjs`, headless Chro
 
 ### Verification (Phase 4.6)
 
-From `focus-owl-tech/` (script: `/tmp/opencode/verify_phase46.sh`):
+From `focus-owl-tech/`:
 
 - `npm run lint` — exit 0; `npx tsc --noEmit` — exit 0.
 - `npm run build` — exit 0 (routes include `/products/day2do`).
 - `GET /products/day2do` → 200 (`<title>Day2Do | Focus Owl Tech</title>`); single H1 present.
 - Inbound navigation: `href="/products/day2do"` present on `/`, `/products`, `/about`, `/technologies` (all resolve to the new route; no broken links).
 - Regressions: `GET /`, `/services`, `/about`, `/technologies`, `/products` → 200.
-- CDP structure (`/tmp/opencode/cdp_day2do.mjs`): H1 text, sections `#early-adopter`/`#architecture`, pipeline heading, key modules, architecture strip items, form present, reduced-motion support.
+- CDP structure (extension-free headless Chrome): H1 text, sections `#early-adopter`/`#architecture`, pipeline heading, key modules, architecture strip items, form present, reduced-motion support.
 - CDP interactions: micro-nav button click → active state (`aria-pressed`), filter pill click → active, email form submit → success message; buttons keyboard-focusable.
 - Responsive (CDP, `/tmp/opencode/cdp_day2do_responsive.mjs`): widths 375 / 768 / 1024 / 1440 / 1920 — no horizontal overflow, h1=1.
-- Hydration/runtime warnings (extension-free Chrome, `/tmp/opencode/cdp_warn_day2do.mjs`): 0 errors/warnings on `/products/day2do`.
+- Hydration/runtime warnings (extension-free Chrome): 0 errors/warnings on `/products/day2do`.
 - Broken local assets: none (`day2do-logo.jpg` serves 200).
 - Stitch exports untouched.
 

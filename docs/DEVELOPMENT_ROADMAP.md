@@ -30,6 +30,10 @@ The project uses a Git checkpoint on branch `phase-4.4-technologies`:
 - `1144526` — "Checkpoint: Phase 0-4.3 implementation (approved baseline)" (pre-Phase 4.4).
 - `ab15de3` — "Complete Phase 4.4: Technologies page and persistent project documentation" (Phase 4.4 changes).
 
+Session checkpoints (branch `phase-4.6-day2do`):
+
+- `0f98e34` — "Complete Phase 4.6: Day2Do product details page" (session end; Phase 4.6 final refinements + verification, committed documentation).
+
 ## Keeping this file current
 
 After every completed phase, add/update the status cell here (see AGENTS.md).
