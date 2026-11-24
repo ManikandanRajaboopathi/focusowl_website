@@ -27,11 +27,12 @@ phase, an agent must update the persistent docs (see "Persistent doc ritual" bel
 
 - Stitch export folders (read-only): `executive_azure_slate/`, `focus_owl_tech_about_us/`, `focus_owl_tech_services/`, `focus_owl_tech_technologies/`, `focus_owl_tech_contact_us/`, `focus_owl_tech_day2do_product/`, `focus_owl_tech_products_ecosystem/`, `focus_owl_tech_multi_product_ecosystem_home/`.
 - App repo: `focus-owl-tech/` — App Router, Next.js 16, TypeScript 5, Tailwind v4.
-- Branches: `main` (baseline scaffold), `phase-4.4-technologies` (current development branch).
+- Branches: `main` (baseline scaffold), `phase-4.4-technologies`, `phase-4.5-products` (current development branch).
 - Design tokens: `focus-owl-tech/src/app/globals.css` (`@theme static`) — do not change values unless the approved design docs change first.
 
 ## Known quirks
 
+- AdBlock browser extension (ID `eppiocemhmnlbhjplcgkofciiegomcon`) injects `bis_skin_checked` attributes → React dev overlay reports hydration mismatches (pre-existing environment issue; disable the extension or use the extension-free browser profile — verified clean console).
 - `focus_owl_tech_technologies/` directory mtime changed during the interrupted session (~Nov 23 21:51); its only file `code.html` is intact.
 - `focus-owl-tech/docs/asset-manifest.md` — remote assets with HTTP 403 are documented; do not invent replacements.
 - The `/_not-found` route and initial scaffold files exist in the repo; expected.

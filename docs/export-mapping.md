@@ -11,7 +11,7 @@ All paths workspace-relative; Stitch exports are read-only sources of truth.
 | `/about` | `focus_owl_tech_about_us/code.html` | `focus-owl-tech/src/app/about/page.tsx` | `focus-owl-tech/src/components/sections/about/` |
 | `/services` | `focus_owl_tech_services/code.html` | `focus-owl-tech/src/app/services/page.tsx` | `focus-owl-tech/src/components/sections/services/` |
 | `/technologies` | `focus_owl_tech_technologies/code.html` | `focus-owl-tech/src/app/technologies/page.tsx` | `focus-owl-tech/src/components/sections/technologies/` |
-| `/products` | `focus_owl_tech_products_ecosystem/code.html` (families A/B) | Pending (Phase 4.5) | — |
+| `/products` | `focus_owl_tech_products_ecosystem/code.html` (families A/B) | `focus-owl-tech/src/app/products/page.tsx` | `focus-owl-tech/src/components/sections/products/` |
 | `/products/day2do` | `focus_owl_tech_day2do_product/code.html` | Pending (Phase 4.6) | — |
 | `/contact` | `focus_owl_tech_contact_us/code.html` | Pending (Phase 4.7) | — |
 
@@ -27,6 +27,18 @@ Full route table: `focus-owl-tech/src/lib/site.ts` (`routes`).
 | §4 | REAL-WORLD IMPLEMENTATION (3 pillars) | `TechnologiesInAction.tsx` | Day2Do card → `focus-owl-tech/public/images/day2do-logo.jpg`; "Sub-50ms" dropped |
 | §5 | Closing CTA + trust indicators | `TechnologiesClosingCta.tsx` | CTAs map: `data-path="discuss-project"` → `/contact`, `data-path="services"` → `/services` |
 | Footer | Dark footer (badges + columns) | `Footer.tsx` (`a-tech` config in `site.ts`) | SOC2/ISO/GDPR badges + unroutable footer items omitted per approved plan |
+
+## Products export → components (`focus_owl_tech_products_ecosystem/code.html`, 944 lines)
+
+| Export § | Heading | React component | Notes |
+| --- | --- | --- | --- |
+| §1 | Hero + ecosystem topology (Innovative Products.) | `ProductsHero.tsx` | SVG with `.stream-line` paths, center node, satellite nodes; CTAs → `routes.day2do` / `#upcoming-pipeline`; Family B `max-w-[1280px] xl:max-w-[1440px]` |
+| §2 | Featured Product Showcase — Day2Do (`#featured-day2do`) | `ProductsFlagshipDay2Do.tsx` | Dark navy; local `day2do-logo.jpg`; workspace mockup labeled "Illustrative Product Preview" (post-visual-review; invented dates/metrics not carried over) |
+| §2b | 6 dashboard feature modules | `ProductsDashboardModules.tsx` | `toggleModule` → React `onClick` active-state toggle |
+| §3 | Upcoming Products (`#upcoming-pipeline`) | `ProductsUpcoming.tsx` | BMS + Future Innovations flagged as Concept / Planned and Coming in the Future |
+| §4 | Product Philosophy (`#product-philosophy`) | `ProductsPhilosophy.tsx` | 4 pillars (PRINCIPLE // 01–04) |
+| §5 | Closing CTA (dark navy) | `ProductsClosingCta.tsx` | "Let's Connect" → `/contact`; export `href="#newsletter"` → `/contact` (no newsletter route; labeled "Request Product Updates") |
+| Footer | Family B footer | `Footer.tsx` (`b` config in `site.ts`) | Certifications (SOC2/ISO/GDPR) omitted per approved plan |
 
 ## General mapping rules (keep for future phases)
 

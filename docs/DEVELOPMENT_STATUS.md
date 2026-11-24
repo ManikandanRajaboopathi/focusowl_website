@@ -67,9 +67,73 @@ curl -s http://localhost:3000/technologies | grep -c "<h1"   # expect 1
 - Topology labels renamed: "Topology Map v4.2" → "Architecture Topology"; "Live Orchestration" → "Architecture Layers"; "Next.js 14 SSR" → "Next.js SSR"; footer label → "Observability & Monitoring".
 - Diagram reads as illustrative enterprise architecture (labels neutral; animations preserved).
 
+## Phase 4.5 — Products page (`/products`, `HeaderVariant = "b"`)
+
+**Status:** complete — pending final sign-off from the user.
+
+### Route
+
+- `focus-owl-tech/src/app/products/page.tsx` — page + SEO metadata.
+
+### Created files
+
+| File | Purpose |
+| --- | --- |
+| `focus-owl-tech/src/app/products/page.tsx` | Route + metadata + section composition |
+| `focus-owl-tech/src/components/sections/products/index.ts` | Sections barrel export |
+| `focus-owl-tech/src/components/sections/products/ProductsHero.tsx` | Export §1 — hero + topology SVG (stream lines, satellite nodes) |
+| `focus-owl-tech/src/components/sections/products/ProductsFlagshipDay2Do.tsx` | Export §2 — Day2Do showcase (dark navy, workspace mockup) |
+| `focus-owl-tech/src/components/sections/products/ProductsDashboardModules.tsx` | Export §2b — 6 feature cards (`toggleModule` interaction) |
+| `focus-owl-tech/src/components/sections/products/ProductsUpcoming.tsx` | Export §3 — upcoming products (BMS, Future Innovations) |
+| `focus-owl-tech/src/components/sections/products/ProductsPhilosophy.tsx` | Export §4 — 4 foundational principles |
+| `focus-owl-tech/src/components/sections/products/ProductsClosingCta.tsx` | Export §5 — dark navy closing CTA |
+
+### Design notes
+
+- Family B 1440px layout (`max-w-[1280px] xl:max-w-[1440px] mx-auto px-4 md:px-margin`) matching Home; full-bleed section backgrounds preserved.
+- Day2Do = flagship (export had it as the primary visual emphasis; satellite node, "View Flagship (Day2Do)" → `routes.day2do`).
+- Export content inventory reduced per rules: invented launch dates/metrics ("v0.9.4-stage", "Oct 14", "94.8%", "2.4 hrs", "Sub-50ms", certifications, SOC2/ISO/GDPR footer badges in export) not carried over; structure preserved.
+- CTA mapping: export `data-path` → real routes (`routes.day2do`); export `href="#newsletter"` → `routes.contact` (no newsletter route planned yet — documented in Phase 6 backlog).
+- Interactions: hero CTAs → `routes.day2do` / `#upcoming-pipeline` anchor; dashboard module cards toggle active state via React state.
+
+### Verification (Phase 4.5)
+
+From `focus-owl-tech/` (script: `/tmp/opencode/verify_phase45b.sh`):
+
+- `npm run lint` — exit 0; `npx tsc --noEmit` — exit 0.
+- `npm run build` — exit 0 (routes: `/`, `/about`, `/products`, `/services`, `/technologies`).
+- `GET /products` → 200 (`<title>Products | Focus Owl Tech</title>`); single H1 present.
+- Claims check on `/products` HTML: new strings present ("Connected / Product Ecosystem", "Lean / Product Engineering", "Modular / SaaS Architecture"); old strings absent ("Interoperable Core", "Bloat Engineering", "SaaS 2.0", "Online Mode" — not found anywhere in app or exports).
+- CTA review: "Join Product Insider Updates" replaced with "Request Product Updates" → `routes.contact` (no subscription route exists).
+- "Illustrative Product Preview" label present in the Day2Do dashboard mockup.
+- Regressions: `GET /`, `/services`, `/about`, `/technologies` → 200.
+- Responsive (headless Chrome CDP, `/tmp/opencode/cdp_products.mjs`): widths 375 / 768 / 1024 / 1440 / 1920 — no horizontal overflow, h1=1, `featured-day2do` / `upcoming-pipeline` / `product-philosophy` sections present, 6 dashboard modules present, CTAs: `a[href="/products/day2do"]` ≥ 1, `a[href="/contact"]` ≥ 2, Day2Do logos ≥ 2, reduced-motion media rule supported.
+- Interactions: module card click toggle verified (`active1=true` after click module-1, `active3=true` after module-3, active1=false).
+- Broken local assets: none (decoded `/_next/image` URLs for `day2do-logo.jpg` / `focus-owl-tech-logo.jpg` → 200).
+- Stitch exports untouched (see integrity check below).
+
+### Refinements (post-visual-review)
+
+- Hero stats replaced: "100% / Interoperable Core" → "Connected / Product Ecosystem"; "Zero / Bloat Engineering" → "Lean / Product Engineering"; "SaaS 2.0 / Unified Topology" → "Modular / SaaS Architecture".
+- Day2Do mockup labeled "Illustrative Product Preview" (subtle label under mockup header; static sample data, no live-production implication).
+- CTA "Join Product Insider Updates" → "Request Product Updates" (routes to `/contact`).
+
+## Next.js development issues (dev overlay)
+
+**Issue messages (from `.next/dev/logs/next-development.log`):** 12× "A tree hydrated but some attributes of the server rendered HTML didn't match the client properties. This won't be patched up…" — routes affected: `/services`, `/technologies`, `/products`. Browser console: 0 errors (extension-free). 0 `validateDOMNesting` warnings, 0 runtime/thrown errors in log.
+
+**Root cause:** The user's Chrome has the **AdBlock extension (ID `eppiocemhmnlbhjplcgkofciiegomcon`)** — its `ad-blocker/content.js` injects `bis_skin_checked="1"` attributes into the DOM (server HTML has none; verified: `curl` of dev server → 0 occurrences). React dev flags hydration mismatches. This is a pre-existing environment artifact, not app code (nothing in `src/` references the attribute).
+
+**Fix/resolution (user-side):** Disable the extension or use the extension-free browser profile. Verified: extension-free Chrome on `/services` → console has 0 errors/warnings (only HMR/React DevTools info). No app change made (do not hide the indicator).
+
+## Known limitations / pending decisions
+
+- Day2Do details page (`/products/day2do`, Phase 4.6) not implemented yet — CTAs link to the canonical route per plan.
+- Export's invented specifics (dates, versions, percentages) not carried over — revisit in Phase 6 if product docs provide them.
+
 ## Known limitations / pending decisions
 
 - Day2Do image URL in the export (`lh3.googleusercontent.com/...`) was 403 during migration — the local asset `focus-owl-tech/public/images/day2do-logo.jpg` was used (per `focus-owl-tech/docs/asset-manifest.md`).
 - Unverified claims dropped; if evidence is later provided, they can be re-added (Phase 6).
 - **Unified header branding and navigation consistency across pages — pending Phase 6.**
-- Phase 4.5+ not started (awaiting user approval).
+- Phase 4.6+ not started (awaiting user approval).
