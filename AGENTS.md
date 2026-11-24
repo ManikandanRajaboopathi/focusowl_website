@@ -7,3 +7,11 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## Focus Owl Tech project instructions (add by dev, enforced from this file)
+
+- **Read before implementation:** always read, in order: `docs/PROJECT_CONTEXT.md` → `docs/DEVELOPMENT_STATUS.md` → `docs/DEVELOPMENT_ROADMAP.md`. Do not start work without them.
+- **Update after every completed phase:** after finishing a phase (or a verified checkpoint), update `docs/DEVELOPMENT_ROADMAP.md` (mark phase ✅, set "current active phase") and `docs/DEVELOPMENT_STATUS.md` (files created/modified, design-fidelity notes, verification results, "How to verify", limitations/pending decisions). Append to `docs/export-mapping.md` when new Stitch exports are migrated.
+- **Workspace-relative paths only:** all paths in docs, comments, and code are relative to the workspace root (e.g., `focus-owl-tech/src/app/technologies/page.tsx`). Never hardcode absolute filesystem paths.
+- **Read-only exports:** everything under `focus_owl_tech_*/` and `executive_azure_slate/` is read-only — never modify or regenerate it.
+- **Preservation:** do not redesign previously approved pages; do not implement future phases early; see `docs/PROJECT_CONTEXT.md` "Preservation rules".

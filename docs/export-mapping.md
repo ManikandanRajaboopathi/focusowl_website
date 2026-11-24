@@ -1,0 +1,37 @@
+# Export Mapping — Focus Owl Tech (Migration Ledger)
+
+Read-only Google Stitch exports → React implementation mapping (Phase 4+).
+All paths workspace-relative; Stitch exports are read-only sources of truth.
+
+## Routes
+
+| Route | Export source | App route | Components |
+| --- | --- | --- | --- |
+| `/` | — (Home) | `focus-owl-tech/src/app/page.tsx` | `focus-owl-tech/src/components/sections/home/` |
+| `/about` | `focus_owl_tech_about_us/code.html` | `focus-owl-tech/src/app/about/page.tsx` | `focus-owl-tech/src/components/sections/about/` |
+| `/services` | `focus_owl_tech_services/code.html` | `focus-owl-tech/src/app/services/page.tsx` | `focus-owl-tech/src/components/sections/services/` |
+| `/technologies` | `focus_owl_tech_technologies/code.html` | `focus-owl-tech/src/app/technologies/page.tsx` | `focus-owl-tech/src/components/sections/technologies/` |
+| `/products` | `focus_owl_tech_products_ecosystem/code.html` (families A/B) | Pending (Phase 4.5) | — |
+| `/products/day2do` | `focus_owl_tech_day2do_product/code.html` | Pending (Phase 4.6) | — |
+| `/contact` | `focus_owl_tech_contact_us/code.html` | Pending (Phase 4.7) | — |
+
+Full route table: `focus-owl-tech/src/lib/site.ts` (`routes`).
+
+## Technologies export → components (`focus_owl_tech_technologies/code.html`, 657 lines)
+
+| Export § | Heading | React component | Notes |
+| --- | --- | --- | --- |
+| §1 | Hero + "Topology Map v4.2" diagram | `TechnologiesHero.tsx` + `TechnologiesTopologyMap.tsx` | `animate-ping` → `animate-pulse-ring` (globals.css); "Verified Enterprise Stack" → "Enterprise Architecture Overview" (user req); "0.00ms failover" + "Sub-50ms" claims dropped |
+| §2 | STACK ARCHITECTURE (6 cards) | `TechnologiesStack.tsx` | `id="tech-stack"` preserved |
+| §3 | ENGINEERING STANDARDS (4 principles) | `TechnologiesPrinciples.tsx` | "03 / VELOCITY" footer changed to neutral "Optimized render pipelines" |
+| §4 | REAL-WORLD IMPLEMENTATION (3 pillars) | `TechnologiesInAction.tsx` | Day2Do card → `focus-owl-tech/public/images/day2do-logo.jpg`; "Sub-50ms" dropped |
+| §5 | Closing CTA + trust indicators | `TechnologiesClosingCta.tsx` | CTAs map: `data-path="discuss-project"` → `/contact`, `data-path="services"` → `/services` |
+| Footer | Dark footer (badges + columns) | `Footer.tsx` (`a-tech` config in `site.ts`) | SOC2/ISO/GDPR badges + unroutable footer items omitted per approved plan |
+
+## General mapping rules (keep for future phases)
+
+1. Every export `<section>` → one React section component under `focus-owl-tech/src/components/sections/<family>/`.
+2. Export page composition (e.g., Services/About) → page component in `focus-owl-tech/src/app/<route>/page.tsx`.
+3. Export `href="#"`/`data-path="…"` → real routes from `focus-owl-tech/src/lib/site.ts`.
+4. Export IDs preserved where they matter (e.g., `id="tech-stack"` used by the hero CTA).
+5. Unverified claims → dropped unless evidence is added in a later phase (design-tokens.md "Unverified claims").

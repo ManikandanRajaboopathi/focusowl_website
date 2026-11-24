@@ -1,0 +1,35 @@
+# Development Roadmap — Focus Owl Tech (Next.js)
+
+Phase plan and status. Full context: `focus-owl-tech/docs/PROJECT_CONTEXT.md`;
+current status detail: `focus-owl-tech/docs/DEVELOPMENT_STATUS.md`.
+
+| Phase | Scope | Status | Notes |
+| --- | --- | --- | --- |
+| 0 | Project scaffolding | ✅ Complete | |
+| 1 | Asset extraction and organization | ✅ Complete | `docs/asset-manifest.md` |
+| 2 | Shared design system and UI components | ✅ Complete | `docs/design-tokens.md` |
+| 3 | Shared header, footer, navigation, page layout | ✅ Complete | |
+| 4.1 | Home page | ✅ Complete | `focus-owl-tech/src/app/page.tsx` |
+| 4.2 | Services page | ✅ Complete | `focus-owl-tech/src/app/services/page.tsx` |
+| 4.2 | About page | ✅ Complete | `focus-owl-tech/src/app/about/page.tsx` |
+| 4.4 | Technologies page | ✅ Complete | `focus-owl-tech/src/app/technologies/page.tsx`; post-review refinements applied (heading parity verified, topology labels updated) |
+| 4.5 | Products page | ⏸ Pending | — |
+| 4.6 | Day2Do product details page | ⏸ Pending | — |
+| 4.7 | Contact page | ⏸ Pending | — |
+| 5 | Functional interactions and contact API | ⏸ Pending | `.env.example` notes Phase 5 |
+| 6 | SEO and content consistency — **including unified header branding and navigation consistency across pages** | ⏸ Pending | |
+| 7 | Final QA | ⏸ Pending | |
+| 8 | Deployment | ⏸ Pending | |
+
+**Current active phase:** Phase 4.4 (done, awaiting final sign-off).
+
+## Session checkpoints
+
+The project uses a Git checkpoint on branch `phase-4.4-technologies`:
+
+- `1144526` — "Checkpoint: Phase 0-4.3 implementation (approved baseline)" (pre-Phase 4.4).
+- `<commit>` — "Complete Phase 4.4: Technologies page and persistent project documentation" (Phase 4.4 changes).
+
+## Keeping this file current
+
+After every completed phase, add/update the status cell here (see AGENTS.md).
