@@ -3,7 +3,8 @@
 import type { FormEvent } from "react";
 import { useState } from "react";
 import { Icon } from "@/components/ui";
-import { siteConfig } from "@/lib/site";
+import { contactBudgets, contactServices } from "@/lib/validators";
+import { routes } from "@/lib/site";
 import { ContactChannels } from "./ContactChannels";
 
 type FormField =
@@ -28,10 +29,20 @@ const initialForm = {
 /** Matches the Day2Do early-adopter form validation style. */
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+/**
+ * Contact enquiry form — export `focus_owl_tech_contact_us/code.html` §2 left.
+ *
+ * Phase 5 (integrated): submits to `POST /api/contact` via `fetch`; states:
+ * idle / submitting / success / error (`role="status"` / `role="alert"`).
+ * Success is displayed only when the API confirms storage. No retry storms:
+ * `submitting` state prevents accidental double submits.
+ */
 export function ContactForm() {
   const [form, setForm] = useState(initialForm);
   const [errors, setErrors] = useState<Partial<Record<FormField, string>>>({});
-  const [notice, setNotice] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [apiStatus, setApiStatus] = useState<"idle" | "success" | "error">("idle");
+  const [apiMessage, setApiMessage] = useState("");
 
   const setField = (field: FormField) => {
     return (value: string) => {
@@ -42,7 +53,6 @@ export function ContactForm() {
         delete next[field];
         return next;
       });
-      setNotice("");
     };
   };
 
@@ -67,20 +77,52 @@ export function ContactForm() {
     );
   };
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const validation = validate();
     setErrors(validation);
-    setNotice("");
+    setApiStatus("idle");
+    setApiMessage("");
     if (Object.keys(validation).length > 0) return;
-    // Phase 4.7 is frontend implementation only: online inquiry submission
-    // is not yet available (Phase 5). Communicate honestly — never claim the
-    // inquiry has been received, saved, or delivered.
-    setNotice(
-      "Online inquiry submission is not yet available — your message has not been sent. For direct inquiries, contact us at " +
-        siteConfig.emails.contact +
-        ".",
-    );
+    if (submitting) return; // prevent accidental repeated submissions
+    setSubmitting(true);
+    try {
+      const response = await fetch(routes.apiContact, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: form.name,
+          email: form.email,
+          phone: form.phone || undefined,
+          company: form.company || undefined,
+          service: form.service || undefined,
+          budget: form.budget || undefined,
+          description: form.description,
+          idempotencyKey: crypto.randomUUID(),
+        }),
+      });
+      if (response.ok) {
+        setApiStatus("success");
+        setApiMessage("Thank you — your enquiry was received. Our team will review it and follow up.");
+      } else {
+        let message = "Your enquiry could not be submitted. Please try again.";
+        try {
+          const data = await response.json();
+          if (typeof data?.error === "string" && data.error) {
+            message = data.error;
+          }
+        } catch {
+          // keep the generic message if the error payload is unparseable
+        }
+        setApiStatus("error");
+        setApiMessage(message);
+      }
+    } catch {
+      setApiStatus("error");
+      setApiMessage("We could not connect to the enquiry service. Please check your connection and try again.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -209,21 +251,11 @@ export function ContactForm() {
                       <option value="" disabled>
                         Select capability category...
                       </option>
-                      <option value="Custom Software Development">
-                        Custom Software Development
-                      </option>
-                      <option value="SaaS Development">SaaS Development</option>
-                      <option value="CRM / ERP Solutions">
-                        CRM / ERP Solutions
-                      </option>
-                      <option value="Web & Mobile Applications">
-                        Web &amp; Mobile Applications
-                      </option>
-                      <option value="Cloud & Backend Engineering">
-                        Cloud &amp; Backend Engineering
-                      </option>
-                      <option value="AI & Automation">AI &amp; Automation</option>
-                      <option value="Other">Other</option>
+                      {contactServices.map((service) => (
+                        <option key={service} value={service}>
+                          {service}
+                        </option>
+                      ))}
                     </select>
                     <Icon
                       name="expand_more"
@@ -252,10 +284,11 @@ export function ContactForm() {
                       <option value="">
                         Select planned investment scope...
                       </option>
-                      <option value="&lt; $25k">&lt; $25k</option>
-                      <option value="$25k - $50k">$25k – $50k</option>
-                      <option value="$50k - $100k">$50k – $100k</option>
-                      <option value="$100k+">$100k+</option>
+                      {contactBudgets.map((budget) => (
+                        <option key={budget} value={budget}>
+                          {budget}
+                        </option>
+                      ))}
                     </select>
                     <Icon
                       name="expand_more"
@@ -288,26 +321,30 @@ export function ContactForm() {
                 {showError("description")}
               </div>
 
-              {/* Submit Action + Privacy Assurance */}
+              {/* Submit Action + Status + Privacy Assurance */}
               <div className="pt-2 flex flex-col gap-4">
                 <p className="text-center font-body-sm text-body-sm text-text-secondary-dark pt-1">
-                  Online inquiry submission is not yet available.
+                  Your enquiry will be reviewed by our team as they are received.
                 </p>
                 <button
                   id="submit-btn"
                   type="submit"
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-gradient-to-r from-brand-azure-hover to-primary-container text-on-primary font-label-md font-semibold px-8 py-3.5 rounded-lg shadow-[0_8px_20px_-4px_rgba(30,96,242,0.4)] hover:opacity-95 hover:shadow-[0_12px_24px_-4px_rgba(30,96,242,0.5)] transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  disabled={submitting}
+                  aria-busy={submitting}
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-gradient-to-r from-brand-azure-hover to-primary-container text-on-primary font-label-md font-semibold px-8 py-3.5 rounded-lg shadow-[0_8px_20px_-4px_rgba(30,96,242,0.4)] hover:opacity-95 hover:shadow-[0_12px_24px_-4px_rgba(30,96,242,0.5)] transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-60 disabled:pointer-events-none"
                 >
                   <span>Send Enquiry</span>
                   <Icon name="arrow_forward" className="text-[20px]" />
                 </button>
-                {notice ? (
-                  <div
-                    role="status"
-                    className="font-body-sm text-body-sm text-primary bg-surface-canvas p-4 rounded-lg"
-                  >
-                    {notice}
+                {apiStatus === "success" ? (
+                  <div role="status" className="font-body-sm text-body-sm text-emerald-700 bg-emerald-50 p-4 rounded-lg">
+                    {apiMessage}
                   </div>
+                ) : null}
+                {apiStatus === "error" ? (
+                  <p role="alert" className="font-body-sm text-body-sm text-error bg-error-container p-4 rounded-lg">
+                    {apiMessage}
+                  </p>
                 ) : null}
                 <p className="font-body-sm text-body-sm text-outline leading-relaxed flex items-start gap-2 pt-1">
                   <Icon name="lock" className="text-primary text-[18px] shrink-0 mt-0.5" />

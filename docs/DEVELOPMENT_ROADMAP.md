@@ -16,12 +16,14 @@ current status detail: `focus-owl-tech/docs/DEVELOPMENT_STATUS.md`.
 | 4.5 | Products page | ✅ Complete | `focus-owl-tech/src/app/products/page.tsx` |
 | 4.6 | Day2Do product details page | ✅ Complete | `focus-owl-tech/src/app/products/day2do/page.tsx`; Day2Do full-page desktop visual-review refinements applied (dashboard constrained to Family A 1280px; claims neutralized; early-adopter form updated; verified PASS per `DEVELOPMENT_STATUS.md`) |
 | 4.7 | Contact page | ✅ Complete | `focus-owl-tech/src/app/contact/page.tsx`; implemented per `focus_owl_tech_contact_us/code.html`; user visual-review refinements applied (claims neutralized, LinkedIn card removed, availability notice added, verified PASS per `DEVELOPMENT_STATUS.md`) |
-| 5 | Functional interactions and contact API | ⏸ Pending | `.env.example` notes Phase 5; **Early access registration API** (recorded from Day2Do visual review): server-side validation, spam protection, rate limiting, durable persistence or confirmed delivery, accurate success/error states |
+| 5 | Functional interactions and contact API — Phase 5.0: backend (MongoDB Atlas, Zod, Route Handlers, frontend integration) + Zoho Mail service; final refinements applied (unique email constraint removed; idempotency via unique `idempotencyKey` index; canonical site URL `https://focusowl.tech`; dev-server HMR guards) | ⏸ Pending (implemented — see `DEVELOPMENT_STATUS.md`) | Server-side validation, spam protection (rate limiting + honeypot), durable lead persistence (MongoDB Atlas), Zoho Mail notifications; **Early access registration API** (Phase 5): server-side validation, spam protection, rate limiting, durable persistence, accurate states |
+| 5.1 | Live MongoDB Atlas + Zoho Mail configuration and integration testing — `docs/INTEGRATION_SETUP.md` (MongoDB/Zoho DNS verification, SMTP, live form testing, release checklist) | ⏸ Pending (credentials required) | |
+| 5.5 | Three.js signature 3D hero animation + scroll/parallax effects | ⏸ Pending | Lightweight fallbacks, reduced-motion support; do not redesign the approved frontend |
 | 6 | SEO and content consistency — **including unified header branding and navigation consistency across pages** | ⏸ Pending | |
 | 7 | Final QA | ⏸ Pending | |
 | 8 | Deployment | ⏸ Pending | |
 
-**Current active phase:** Phase 4.7 (implemented, awaiting final sign-off after user visual review).
+**Current active phase:** Phase 5 (API scaffolding + frontend integration implemented; pending MongoDB Atlas / Zoho Mail credentials).
 
 ## Session checkpoints
 

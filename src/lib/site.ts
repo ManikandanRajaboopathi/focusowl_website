@@ -1,11 +1,11 @@
-const DEFAULT_SITE_URL = "https://focusowltech.com";
+const DEFAULT_SITE_URL = "https://focusowl.tech";
 
 function normalizeBaseUrl(raw: string | undefined): string {
   const value = (raw ?? "").trim() || DEFAULT_SITE_URL;
   return value.replace(/\/+$/, "");
 }
 
-/** Production base URL. Driven by NEXT_PUBLIC_SITE_URL; defaults to focusowltech.com. */
+/** Production base URL. Driven by NEXT_PUBLIC_SITE_URL; defaults to focusowl.tech. */
 export const SITE_URL = normalizeBaseUrl(process.env.NEXT_PUBLIC_SITE_URL);
 
 export const siteConfig = {
@@ -13,14 +13,14 @@ export const siteConfig = {
   tagline: "Precision Engineering for Next-Gen Enterprise Tech",
   url: SITE_URL,
   emails: {
-    contact: "contact@focusowltech.com",
-    partnerships: "partnerships@focusowltech.com",
-    support: "support@focusowltech.com",
+    contact: "sales@focusowl.tech",
+    partnerships: "partnerships@focusowl.tech",
+    support: "support@focusowl.tech",
   },
   copyright: "© 2025 Focus Owl Tech Inc. All rights reserved.",
 } as const;
 
-/** App Router paths for the seven pages. */
+/** App Router paths for the seven pages; API routes added in Phase 5. */
 export const routes = {
   home: "/",
   about: "/about",
@@ -29,6 +29,8 @@ export const routes = {
   day2do: "/products/day2do",
   technologies: "/technologies",
   contact: "/contact",
+  apiContact: "/api/contact",
+  apiDay2doEarlyAccess: "/api/day2do/early-access",
 } as const;
 
 export type RouteKey = keyof typeof routes;

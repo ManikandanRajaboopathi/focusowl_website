@@ -56,7 +56,8 @@ Full route table lives in `focus-owl-tech/src/lib/site.ts` (`routes`). All 7 rou
 
 ## Environment
 
-- `NEXT_PUBLIC_SITE_URL` → `https://focusowltech.com` (default; `focus-owl-tech/.env.example`).
+- `NEXT_PUBLIC_SITE_URL` → `https://focusowl.tech` (default; `focus-owl-tech/.env.example`).
+- Phase 5 (server-side, see `docs/DEVELOPMENT_STATUS.md`): `MONGODB_URI` / `MONGODB_URI_DEV` (MongoDB Atlas), `CONTACT_TO_EMAIL` (recipient, default `sales@focusowl.tech`), `ZOHO_MAIL_USER` / `ZOHO_APP_PASSWORD` / `ZOHO_SMTP_HOST` (Zoho Mail), rate-limit vars (`RATE_LIMIT_MAX_CONTACT`, etc.).
 - Copied-env note: `focus-owl-tech/src/lib/site.ts` reads the variable via `process.env`; nothing secrets-related is stored in the repo.
 
 ## Development quick reference

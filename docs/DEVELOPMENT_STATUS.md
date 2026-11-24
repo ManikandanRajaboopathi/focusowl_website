@@ -287,13 +287,89 @@ From `focus-owl-tech/` (headless Chrome CDP, extension-free browser profile; dev
 
 ### Known limitations / pending decisions (Phase 4.7)
 
-- Online inquiry submission is not available until Phase 5 (server-side validation, spam protection, rate limiting, honeypot, durable persistence or confirmed delivery, accurate loading/success/error states).
-- Mailbox ownership and deliverability of `contact@focusowltech.com`, `partnerships@focusowltech.com`, `support@focusowltech.com` (canonical in `src/lib/site.ts`) must be verified before Phase 5 launch.
+- Online inquiry submission was not available until Phase 5 (now integrated).
+- Mailbox ownership and deliverability of the canonical business emails (`sales@focusowl.tech`, `partnerships@focusowl.tech`, `support@focusowl.tech` — updated from the legacy `@focusowltech.com` addresses in `src/lib/site.ts`) must be verified before Phase 5 notifications are considered live.
 - Unverified certifications/claims (SOC2, ISO 27001, GDPR) remain absent (design-tokens.md policy).
+
+## Phase 5 — Backend & Lead Capture Implementation (Phase 5.0: lead capture, Phase 5.1+: integrated frontends)
+
+**Status:** API scaffolding + frontend integration implemented with final refinements applied. Pending MongoDB Atlas / Zoho Mail credentials (see "Pending credentials" below). DB-backed flows untested against Atlas (setup documented in `docs/INTEGRATION_SETUP.md`).
+
+### Architecture
+
+- `src/lib/mongodb.ts` — lazy Mongoose connection utility (`MONGODB_URI` / `MONGODB_URI_DEV`), cached per process.
+- `src/models/Enquiry.ts` (`src/models/Enquiry.types.ts`) — Contact enquiry model: name, email (normalized lowercase), phone?, company?, service, budget?, description, `status` (new/read/contacted), `emailNotificationStatus` (pending/sent/failed/skipped), idempotencyKey?, createdAt/updatedAt. **Refinement:** unique constraint on `email` removed (customers may submit multiple enquiries); sparse unique index added on `idempotencyKey` (DB-level idempotency; migration note in `docs/INTEGRATION_SETUP.md` §1). HMR-safe model registration (`mongoose.models` reuse for dev hot-reload).
+- `src/models/EarlyAccessLead.ts` (`src/models/EarlyAccessLead.types.ts`) — Day2Do early-access lead model: name?, email (unique — one registration per email), `leadStatus` (pending/contacted/qualified), timestamps. HMR-safe model registration.
+- `src/lib/validators.ts` — Zod schemas for both endpoints (service/budget option lists match the export; strict schemas reject unknown fields).
+- `src/lib/rateLimiter.ts` — in-memory sliding-window rate limiters per client IP (env-driven).
+- `src/lib/email.ts` — modular Zoho Mail notification service (RFC 5321 SMTP client over `node:tls` with 10s timeout; `ZOHO_MAIL_USER` + `ZOHO_APP_PASSWORD`).
+
+### API endpoints
+
+| Endpoint | Purpose | Key behaviors |
+| --- | --- | --- |
+| `POST /api/contact` | Store contact enquiries | Zod validation (server), rate limit, honeypot (`botTrap`), idempotency (`idempotencyKey` → duplicate-safe), concurrent duplicates → 409 (E11000), request size limit (64KB, enforced even without Content-Length), store via Mongoose, optional Zoho Mail notification (status persisted: pending/sent/failed/skipped) |
+| `POST /api/day2do/early-access` | Store Day2Do early-access leads | Zod validation, rate limit, duplicate-email check → 409, store with `leadStatus: "pending"` |
+
+Error handling: 400 (validation), 409 (duplicate), 413 (size), 429 (rate limit), 503 (DB unavailable — generic messages, no secrets exposed).
+
+### Frontend integration
+
+- `src/components/sections/contact/ContactForm.tsx` (client) — submits via `fetch(routes.apiContact)`; states: submitting (button disabled + aria-busy)/success (`role="status"`)/error (`role="alert"`). Success displayed only when the API returns ok; idempotency via `crypto.randomUUID()`.
+- `src/components/sections/day2do/Day2DoEarlyAdopter.tsx` (client) — submits via `fetch(routes.apiDay2doEarlyAccess)`; states: submitting/success/error; visual design and form fields preserved.
+- `src/lib/site.ts` — added `routes.apiContact`, `routes.apiDay2doEarlyAccess`; canonical emails → `focusowl.tech`.
+
+### Verification (Phase 5.0)
+
+From `focus-owl-tech/`:
+
+| Check | Result |
+| --- | --- |
+| `npm run lint` | PASS (exit 0) |
+| `npx tsc --noEmit` | PASS (exit 0) |
+| `npm run build` | PASS (exit 0; routes include `ƒ /api/contact`, `ƒ /api/day2do/early-access`, `○ /contact`, `○ /`) |
+| `GET /contact`, `GET /`, `GET /about`, `GET /services`, `GET /technologies`, `GET /products`, `GET /products/day2do` | PASS (200) |
+| `POST /api/contact` invalid JSON | PASS (400) |
+| `POST /api/contact` valid payload (no DB) | PASS (503 — honest, no fake success) |
+| `POST /api/contact` missing required fields | PASS (400) |
+| `POST /api/contact` unknown fields (strict schemas) | PASS (400) |
+| `POST /api/contact` oversized body (no Content-Length) | PASS (413) |
+| `POST /api/day2do/early-access` invalid | PASS (400) |
+| `POST /api/day2do/early-access` valid (no DB) | PASS (503) |
+
+Unit tests (`npm test` — vitest, 35 tests, 5 files):
+- `src/lib/validators.test.ts` — validation schemas.
+- `src/lib/rateLimiter.test.ts` — rate limiter behavior.
+- `src/lib/email.test.ts` — honest statuses (skipped when creds missing).
+- `src/app/api/contact/route.test.ts` (mocked DB) — PASS: invalid JSON/validation/strict/oversized (400/413); multiple enquiries from same email (unique constraint removed); idempotency (duplicate on same key); E11000 concurrent duplicate → 409; 503 on DB failure; rate limiting → 429; honeypot → 429; notification statuses (skipped/failed/pending) without invalidating stored enquiry.
+- `src/app/api/day2do/early-access/route.test.ts` (mocked DB) — invalid → 400; valid → 200 + `leadStatus: "pending"`; duplicate → 409; rate limiting → 429.
+
+Dev-server note: `npm run dev` requires a restart after model edits (TurbopackInternalError after build); HMR model-overwrite errors are avoided via the `mongoose.models` reuse guard.
+
+### Pending credentials (external — documented, not invented)
+
+- **MongoDB Atlas:** connection URI in `.env.example` (`MONGODB_URI`); Atlas setup (database access permissions, network access configuration) — pending from user.
+- **Zoho Mail:** `ZOHO_MAIL_USER` + `ZOHO_APP_PASSWORD` — pending. Notifications return `status: "skipped"` when missing (leads still stored; no pretend-send). Mailbox ownership/deliverability — pending before any notification can be considered live.
+- `CONTACT_TO_EMAIL` — default `sales@focusowl.tech`.
+- Full Atlas/Zoho setup: `docs/INTEGRATION_SETUP.md`.
+
+### Security limitations (Phase 5.0)
+
+- In-memory rate limiting (per-process) — for multi-instance deployments, use distributed rate limiting (documented in `docs/INTEGRATION_SETUP.md`).
+- Client IP from `x-forwarded-for`/`x-real-ip` — only trustworthy behind trusted proxies; acceptable for form throttling.
+- SMTP auth uses Zoho App Password — store in env, never commit.
+- Mongoose unique indexes enforced at DB layer; pre-checks are best-effort.
+- No exposed MongoDB credentials (URIs via env); no lead-listing endpoints.
+
+### Remaining Phase 5 tasks
+
+- MongoDB Atlas provisioning + integration tests against live routes (PENDING — needs credentials).
+- Zoho Mail configuration (`ZOHO_MAIL_USER`, `ZOHO_APP_PASSWORD`) + SMTP send verification; flip `emailNotificationStatus` to `sent` (PENDING).
+- Set up Atlas backups/retention (production requirement, documented in `docs/INTEGRATION_SETUP.md`).
 
 ## Known limitations / pending decisions
 
 - Day2Do image URL in the export (`lh3.googleusercontent.com/...`) was 403 during migration — the local asset `focus-owl-tech/public/images/day2do-logo.jpg` was used (per `focus-owl-tech/docs/asset-manifest.md`).
 - Unverified claims dropped; if evidence is later provided, they can be re-added (Phase 6).
 - **Unified header branding and navigation consistency across pages — pending Phase 6.**
-- Phase 5+ not started (awaiting user approval).
+- Phase 6+ not started (awaiting user approval).

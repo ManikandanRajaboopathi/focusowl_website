@@ -1,37 +1,65 @@
 "use client";
 
-import Link from "next/link";
 import type { FormEvent } from "react";
 import { useState } from "react";
 import { Icon } from "@/components/ui";
 import { routes } from "@/lib/site";
 
 /**
- * Early Adopter section (export code.html §5).
- * Refinements (Phase 4.6 Day2Do visual review): simulated success removed —
- * registration is not yet available until the Phase 5 integration; the form
- * shows an honest "not available" notice, links to the canonical Contact route
- * for product inquiries (Contact destination deferred to Phase 4.7), and keeps
- * accessible email labeling/validation for future API integration.
+ * Early Adopter section (export code.html §5) — Phase 5 (integrated).
+ *
+ * Submits to `POST /api/day2do/early-access` via `fetch`; states:
+ * submitting / success / error (`role="status"` / `role="alert"`).
+ * Visual design and form fields preserved from the Phase 4.6 refinement.
  */
 export function Day2DoEarlyAdopter() {
   const [email, setEmail] = useState("");
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
+  const [apiStatus, setApiStatus] = useState<"idle" | "success" | "error">("idle");
+  const [apiMessage, setApiMessage] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError("");
-    setNotice("");
+    setApiMessage("");
+    setApiStatus("idle");
     const trimmed = email.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
       setError("Please enter a valid email address.");
       return;
     }
-    setEmail("");
-    // Registration is not live until the Phase 5 API integration — never
-    // simulate a successful registration (no state or storage substitute).
-    setNotice("Early access registration is not yet available. Send a product inquiry below.");
+    if (submitting) return;
+    setSubmitting(true);
+    try {
+      const response = await fetch(routes.apiDay2doEarlyAccess, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: trimmed }),
+      });
+      if (response.ok) {
+        setEmail("");
+        setApiStatus("success");
+        setApiMessage("Thanks — we'll share early access updates as they become available.");
+      } else {
+        let message = "Your request could not be submitted. Please try again.";
+        try {
+          const data = await response.json();
+          if (typeof data?.error === "string" && data.error) {
+            message = data.error;
+          }
+        } catch {
+          // keep the generic message if the error payload is unparseable
+        }
+        setApiStatus("error");
+        setApiMessage(message);
+      }
+    } catch {
+      setApiStatus("error");
+      setApiMessage("We could not connect to the service. Please try again later.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -50,7 +78,7 @@ export function Day2DoEarlyAdopter() {
           <p className="font-body-lg text-body-lg text-text-secondary-dark mb-space-lg leading-relaxed">
             Join forward-thinking enterprise teams exploring Day2Do. Experience the power of a connected workspace built for clarity, speed, and focus.
           </p>
-          {/* Interactive Form (local — honest "not available" notice after valid email) */}
+          {/* Interactive Form (client — real API submission via POST /api/day2do/early-access) */}
           <form onSubmit={handleSubmit} className="w-full max-w-md flex flex-col gap-space-xs mb-space-xs">
             <label htmlFor="userEmail" className="sr-only">Email address</label>
             <input
@@ -65,16 +93,23 @@ export function Day2DoEarlyAdopter() {
             />
             <button
               type="submit"
-              className="h-11 px-space-md rounded-lg bg-primary-container hover:bg-brand-azure-hover text-on-primary font-label-md text-label-md transition-all shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] hover:shadow-[0_8px_20px_-4px_rgba(30,96,242,0.4)] whitespace-nowrap flex items-center justify-center gap-1.5"
+              disabled={submitting}
+              aria-busy={submitting}
+              className="h-11 px-space-md rounded-lg bg-primary-container hover:bg-brand-azure-hover text-on-primary font-label-md text-label-md transition-all shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] hover:shadow-[0_8px_20px_-4px_rgba(30,96,242,0.4)] whitespace-nowrap flex items-center justify-center gap-1.5 disabled:opacity-60 disabled:pointer-events-none"
             >
               <span>Join the Early Adopter List</span>
               <Icon name="arrow_forward" className="text-[16px]" />
             </button>
           </form>
-          {notice ? (
-            <div role="status" className="text-[12px] font-semibold text-amber-700 py-2 px-4 rounded-lg bg-amber-50 mb-space-xs">
-              {notice}
+          {apiStatus === "success" ? (
+            <div role="status" className="text-[12px] font-semibold text-emerald-700 py-2 px-4 rounded-lg bg-emerald-50 mb-space-xs">
+              {apiMessage}
             </div>
+          ) : null}
+          {apiStatus === "error" ? (
+            <p role="alert" className="text-[12px] font-semibold text-error py-1">
+              {apiMessage}
+            </p>
           ) : null}
           {error ? (
             <p role="alert" className="text-[12px] font-semibold text-error py-1">
@@ -82,11 +117,7 @@ export function Day2DoEarlyAdopter() {
             </p>
           ) : null}
           <p className="font-label-sm text-label-sm text-text-secondary-dark mt-space-xs">
-            Registration is not yet available —{" "}
-            <Link href={routes.contact} className="underline underline-offset-2">
-              send a product inquiry
-            </Link>
-            . Questions about Day2Do? Reach us anytime through Contact.
+            Questions about Day2Do? Reach us anytime through Contact.
           </p>
         </div>
       </div>

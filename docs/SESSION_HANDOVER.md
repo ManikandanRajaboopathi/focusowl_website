@@ -273,8 +273,143 @@ From `focus-owl-tech/` (headless Chrome CDP, extension-free browser profile; dev
 
 ### 12. Running development servers
 
-- **Dev server:** `npm run dev` (from `focus-owl-tech/`; Next.js 16.4.6, App Router, port 3000).
+- **Dev server:** `npm run dev` (from `focus-owl-tech/`; Next.js 16.4.6, port 3000).
 - Status at session end: dev server running on port 3000 (verified: `GET /contact` → 200).
+
+## Session checkpoint (end of session — Phase 5, lead-capture backend implemented)
+
+### 1. Current date and session objective
+
+- **Date:** Tue Nov 24 2026.
+- **Objective:** Implement Phase 5 — Backend & Lead Capture Implementation: Mongoose (MongoDB Atlas), Zod, Next.js Route Handlers (`POST /api/contact`, `POST /api/day2do/early-access`), frontend form integration, Zoho Mail notification service (env-gated), domain fix (@focusowltech.com → @focusowl.tech), `.env.example`, unit tests, and persistent doc updates. Credentials (Atlas/Zoho) not available. (Later) Phase 5.0 final refinements: removed unique email constraint on enquiries; canonical site URL → `https://focusowl.tech`.
+
+### 2. Git state
+
+- **Branch:** `phase-5-backend-leads` (created from `phase-4.7-contact`).
+- **Latest commit:** `8426d0c` — "Complete Phase 4.7: Contact page implementation" (previous checkpoint).
+- **Working tree:** Phase 5 implementation + doc updates — UNCOMMITTED (per user instruction: "Do not commit automatically unless the repository workflow explicitly authorizes it" — awaiting user review/approval).
+
+### 3. Completed development phases and approval status
+
+| Phase | Status | Approval |
+| --- | --- | --- |
+| 0–3 | ✅ Complete | Approved (baseline) |
+| 4.1–4.7 | ✅ Complete | Approved (4.6 commit `0f98e34`; 4.7 refinements) |
+| 5.0 — Lead-capture backend (MongoDB/Atlas, Zod, Route Handlers, frontend integration) | ✅ Implemented | Pending user review |
+| 5.1 — Zoho Mail notification service (env-gated) | ✅ Implemented | Pending user review |
+| 6 — SEO/content consistency | ⏸ Pending | Not started |
+| 7 — Final QA | ⏸ Pending | Not started |
+| 8 — Deployment | ⏸ Pending | Not started |
+
+### 4. Work completed during this session
+
+1. Read all required docs (`AGENTS.md`, `README.md`, `PROJECT_CONTEXT.md`, `DEVELOPMENT_ROADMAP.md`, `DEVELOPMENT_STATUS.md`, `SESSION_HANDOVER.md`) and inspected repo state (`package.json`, `.env.example`, `.gitignore`, forms, `src/lib/site.ts`, Git status). Verified branch `phase-5-backend-leads` (created from clean `phase-4.7-contact`).
+2. Installed `mongoose` (`^9.13.0`) + `vitest` (`^3.2.7`) — user-directed technologies.
+3. `src/lib/mongodb.ts` — lazy Mongoose connection (MONGODB_URI / MONGODB_URI_DEV).
+4. `src/models/Enquiry.ts` + `Enquiry.types.ts` (contact enquiry model), `src/models/EarlyAccessLead.ts` + `EarlyAccessLead.types.ts` (Day2Do lead model).
+5. `src/lib/validators.ts` — Zod schemas (contact + early-access; service/budget option lists from exports).
+6. `src/lib/rateLimiter.ts` — in-memory sliding-window rate limiter.
+7. `src/lib/email.ts` — Zoho Mail notification service (RFC 5321 SMTP client via node:tls; status sent/failed/skipped).
+8. `src/app/api/contact/route.ts` (POST) and `src/app/api/day2do/early-access/route.ts` (POST) — size limits, Zod, rate limiting, honeypot, idempotency, duplicate detection, DB persistence.
+9. Frontend integration: `ContactForm.tsx` (fetch + loading/success/error states), `Day2DoEarlyAdopter.tsx` (fetch + states).
+10. `src/lib/site.ts` — fixed emails to `@focusowl.tech` (sales/partnerships/support); added `routes.apiContact`, `routes.apiDay2doEarlyAccess`.
+11. `.env.example` — documented MongoDB/Zoho/rate-limit variables.
+12. Unit tests (`npm test`, vitest): `validators.test.ts`, `rateLimiter.test.ts`, `email.test.ts`, `app/api/contact/route.test.ts` — 19 tests pass.
+13. Verification (lint, tsc, build, dev-server GETs + live POST endpoint checks).
+14. Docs updated (`DEVELOPMENT_STATUS.md` Phase 5, `DEVELOPMENT_ROADMAP.md` Phase 5 + Phase 5.5, `README.md`, `PROJECT_CONTEXT.md`, `SESSION_HANDOVER.md`).
+
+### 5. Important architectural decisions and design constraints
+
+- **Paths are workspace-relative everywhere** — no absolute HDD paths.
+- **Read-only Stitch exports** (`focus_owl_tech_*/`, `executive_azure_slate/`) — untouched.
+- **Frontend stays on approved pages:** Contact/Day2Do visual designs preserved; only state/handler logic extended.
+- **Phase 5.5 not implemented:** Three.js signature hero animation — deferred (roadmap).
+- **Honest degradation:** no Mongo URI → 503; no Zoho creds → notification `skipped`; success displayed only when the API confirms storage.
+- **Security:** input length restrictions (64KB body cap), rate limiting, honeypot, idempotency, generic error messages, no secrets in code/logs.
+
+### 6. Files created or modified (Phase 5, uncommitted)
+
+Created (server/infra):
+- `focus-owl-tech/src/lib/mongodb.ts`
+- `focus-owl-tech/src/models/Enquiry.ts`, `focus-owl-tech/src/models/Enquiry.types.ts`
+- `focus-owl-tech/src/models/EarlyAccessLead.ts`, `focus-owl-tech/src/models/EarlyAccessLead.types.ts`
+- `focus-owl-tech/src/lib/validators.ts` (+ tests)
+- `focus-owl-tech/src/lib/rateLimiter.ts` (+ tests)
+- `focus-owl-tech/src/lib/email.ts` (+ tests)
+- `focus-owl-tech/vitest.config.ts`
+
+Created (API routes):
+- `focus-owl-tech/src/app/api/contact/route.ts` (+ `route.test.ts`)
+- `focus-owl-tech/src/app/api/day2do/early-access/route.ts`
+
+Modified (frontend):
+- `focus-owl-tech/src/components/sections/contact/ContactForm.tsx`
+- `focus-owl-tech/src/components/sections/day2do/Day2DoEarlyAdopter.tsx`
+
+Modified (config/lib):
+- `focus-owl-tech/src/lib/site.ts`
+- `focus-owl-tech/package.json`, `focus-owl-tech/package-lock.json`
+- `focus-owl-tech/.env.example`
+
+Modified (docs):
+- `focus-owl-tech/README.md`, `focus-owl-tech/docs/PROJECT_CONTEXT.md`, `focus-owl-tech/docs/DEVELOPMENT_ROADMAP.md`, `focus-owl-tech/docs/DEVELOPMENT_STATUS.md`, `focus-owl-tech/docs/SESSION_HANDOVER.md`
+
+### 7. Verification results (PASS/FAIL — Phase 5)
+
+From `focus-owl-tech/`:
+
+| Check | Result |
+| --- | --- |
+| `npm run lint` | PASS (exit 0) |
+| `npx tsc --noEmit` | PASS (exit 0) |
+| `npm run build` | PASS (routes: `ƒ /api/contact`, `ƒ /api/day2do/early-access`, `○ /contact`, `○ /`) |
+| `npm test` (vitest, 19 tests) | PASS (4 files) |
+| `GET /contact` | PASS (200) |
+| Regressions: `GET /` | PASS (200) |
+| `POST /api/contact` invalid JSON | PASS (400) |
+| `POST /api/contact` valid (no DB) | PASS (503 — honest, no fake success) |
+| `POST /api/contact` missing name | PASS (400) |
+| `POST /api/day2do/early-access` invalid | PASS (400) |
+| `POST /api/day2do/early-access` valid (no DB) | PASS (503) |
+| `GET /api/contact` | PASS (405) |
+
+### 8. Known issues, limitations, and deferred tasks
+
+- Pending credentials (not invented): MongoDB Atlas URI, Zoho App Password — deliver when available.
+- Pending tasks (documented): MongoDB Atlas provisioning + integration testing; Zoho Mail config + send verification; E2E POST tests against live Atlas.
+- Phase 5.5 — Three.js signature 3D hero animation — deferred to roadmap.
+
+### 9. Pending implementation phases
+
+- Phase 5.1 (Zoho Mail live config + verification) — not started.
+- Phase 5.5 — Three.js animation + visual enhancements — deferred to roadmap.
+- Phase 6 — SEO/content consistency — not started.
+- Phase 7 — Final QA — not started.
+- Phase 8 — Deployment — not started.
+
+### 10. Exact next development task
+
+**MongoDB Atlas + Zoho Mail credential configuration (Phase 5.1)** — deliver `MONGODB_URI`, `ZOHO_MAIL_USER`, `ZOHO_APP_PASSWORD` when available; then verify live POST endpoints against Atlas.
+
+### 11. Recovering project context in a fresh OpenCode session
+
+1. `cd focus-owl-tech` and read in order: `docs/PROJECT_CONTEXT.md` → `docs/DEVELOPMENT_STATUS.md` → `docs/DEVELOPMENT_ROADMAP.md` → `docs/SESSION_HANDOVER.md`.
+2. Run `git status` / `git log --oneline -3` — expect UNCOMMITTED Phase 5 work on branch `phase-5-backend-leads`, HEAD `8426d0c`.
+3. Verify: `npm run lint`, `npx tsc --noEmit`, `npm run build`, `npm test`.
+4. Scope: current phase — Phase 5 (backend + integration implemented, credentials pending).
+5. Preservation: read-only Stitch exports; approved frontend pages unchanged.
+6. Test API endpoints with curl (e.g., `curl -X POST http://localhost:3000/api/contact -H 'Content-Type: application/json' -d '{"name":"Jane","email":"jane@company.com","service":"SaaS Development","description":"test"}'`).
+
+### 12. Running development servers
+
+- **Dev server:** `npm run dev` (from `focus-owl-tech/`; port 3000).
+- Status at session end: dev server running on port 3000 (verified: `GET /contact` → 200, `GET /api/contact` → 405).
+
+## Useful environment notes
+
+- MongoDB Atlas: create cluster → Connect → "Connect your application" → set `MONGODB_URI` in `focus-owl-tech/.env.local` (ignored by Git — see `.gitignore`).
+- Zoho Mail: App Password via Zoho account; set `ZOHO_MAIL_USER` + `ZOHO_APP_PASSWORD` in `.env.local`.
+- `.env.local` must never be committed (standard `.gitignore` covers `.env*` except `.env.example`).
 
 ## Session checkpoint (end of session — Phase 4.7, user visual-review refinements)
 
@@ -407,3 +542,105 @@ From `focus-owl-tech/` (headless Chrome CDP, extension-free browser profile; dev
 
 - **Dev server:** `npm run dev` (from `focus-owl-tech/`; Next.js 16.4.6, port 3000).
 - Status at session end: dev server running on port 3000 (verified: `GET /contact` → 200).
+
+## Session checkpoint (end of session — Phase 5, final refinements applied)
+
+### 1. Current date and session objective
+
+- **Date:** Tue Nov 24 2026.
+- **Objective:** Phase 5 — Backend Final Refinement and Development Checkpoint: corrected Enquiry model (removed unique email constraint — multiple enquiries per customer allowed; added sparse unique `idempotencyKey` index; HMR-safe model registration), canonical site URL → `https://focusowl.tech`, SMTP timeouts, security review (strict schemas, client-IP trust docs, honeypot, rate limiting docs), new mocked-DB tests (same-email enquiries, idempotency, E11000 → 409, rate limiting, honeypot), `docs/INTEGRATION_SETUP.md` (MongoDB Atlas + Zoho Mail step-by-step), doc updates. User authorized the commit at the end of this session.
+
+### 2. Git state
+
+- **Branch:** `phase-5-backend-leads` (created from `phase-4.7-contact`).
+- **Latest commit:** `8426d0c` — "Complete Phase 4.7: Contact page implementation" (previous checkpoint; Phase 5 work uncommitted).
+- **Working tree:** Phase 5 implementation + refinements + docs — UNCOMMITTED (per user: "Do not commit automatically unless the repository workflow explicitly authorizes it" — the user authorized the commit at the end of this session: "If all development verification checks pass, commit with: 'Complete Phase 5.0: Backend and lead capture implementation'").
+
+### 3. Completed development phases and approval status
+
+| Phase | Status | Approval |
+| --- | --- | --- |
+| 0–3 | ✅ Complete | Approved (baseline) |
+| 4.1–4.7 | ✅ Complete | Approved |
+| 5.0 — Backend & lead capture (API + frontend integration) | ✅ Implemented + final refinements | User review pending (commit authorized) |
+| 5.1 — Live MongoDB Atlas + Zoho Mail configuration/testing | ⏸ Pending (credentials) | Not started |
+| 6 — SEO/content consistency | ⏸ Pending | Not started |
+| 7 — Final QA | ⏸ Pending | Not started |
+| 8 — Deployment | ⏸ Pending | Not started |
+
+### 4. Work completed during this session
+
+1. Read required docs + inspected repo (`package.json`, `.env.example`, `.gitignore`, forms, `src/lib/site.ts`, Git status).
+2. Enquiry model: removed unique constraint on `email` (multiple enquiries per customer); added sparse unique index on `idempotencyKey` (HMR-safe registration via `mongoose.models` reuse).
+3. API route: removed duplicate-email rejection; added E11000 → 409 handling (concurrent duplicates).
+4. `src/lib/email.ts`: added 10s SMTP timeout.
+5. Security review: added `.strict()` to both Zod schemas; documented client-IP trust boundary, production requirements (stronger bot protection, distributed rate limiting, DB backups, retention).
+6. Extended tests: `src/app/api/contact/route.test.ts` (mocked DB — 15 tests), `src/app/api/day2do/early-access/route.test.ts` (mocked DB — 5 tests) — 20 new tests total (35 with existing).
+7. `docs/INTEGRATION_SETUP.md` created (MongoDB Atlas provisioning, least-privilege users, network config, Zoho Mail DNS/MX/SPF/DKIM/DMARC, SMTP, live form testing, production release checklist).
+8. Canonical site URL: `DEFAULT_SITE_URL` → `https://focusowl.tech` (`src/lib/site.ts`, README, PROJECT_CONTEXT, `.env.example`, SESSION_HANDOVER).
+9. Verification: lint/tsc/build/tests/dev-server GETs + live POST checks — see section 7.
+10. Committed with message: `Complete Phase 5.0: Backend and lead capture implementation` (user authorized).
+
+### 5. Important architectural decisions and design constraints
+
+- **Paths are workspace-relative everywhere** — no absolute HDD paths.
+- **Read-only Stitch exports** (`focus_owl_tech_*/`, `executive_azure_slate/`) — untouched.
+- **Frontend stays on approved pages:** Contact/Day2Do designs preserved; only fetch/state logic extended.
+- **Phase 5.5 (Three.js 3D hero)** — deferred to roadmap; not implemented.
+- **Honest degradation:** no DB → 503; no Zoho creds → `skipped`; success only on API-confirmed persistence.
+
+### 6. Files created or modified (Phase 5.0 refinements)
+
+Created: `docs/INTEGRATION_SETUP.md`
+Modified (server/infra): `src/models/Enquiry.ts`, `src/models/EarlyAccessLead.ts`, `src/lib/validators.ts`, `src/lib/email.ts`, `src/app/api/contact/route.ts`, `src/app/api/day2do/early-access/route.ts`
+Modified (tests): `src/app/api/contact/route.test.ts`, `src/app/api/day2do/early-access/route.test.ts`
+Modified (config/lib): `src/lib/site.ts`, `package.json`, `package-lock.json`, `.env.example`
+Modified (docs): `README.md`, `docs/PROJECT_CONTEXT.md`, `docs/DEVELOPMENT_ROADMAP.md`, `docs/DEVELOPMENT_STATUS.md`, `docs/SESSION_HANDOVER.md`
+
+### 7. Verification results (PASS/FAIL — Phase 5.0 refinements)
+
+| Check | Result |
+| --- | --- |
+| `npm run lint` | PASS (exit 0) |
+| `npx tsc --noEmit` | PASS (exit 0) |
+| `npm run build` | PASS (routes: `ƒ /api/contact`, `ƒ /api/day2do/early-access`, `○ /contact`, `○ /`) |
+| `npm test` (vitest, 35 tests) | PASS (5 files) |
+| `GET /`, `/about`, `/services`, `/technologies`, `/products`, `/products/day2do`, `/contact` | PASS (200) |
+| `POST /api/contact` invalid JSON | PASS (400) |
+| `POST /api/contact` valid (no DB) | PASS (503 — honest, no fake success) |
+| `POST /api/contact` missing fields / unknown fields / oversized | PASS (400/400/413) |
+| `POST /api/day2do/early-access` invalid/valid | PASS (400/503) |
+| Dev server | PASS — restarted after TurbopackInternalError; 0 server errors, `GET /contact` → 200 |
+
+Live-vs-mocked clearly distinguished in tests (mocked via `vi.mock` in `route.test.ts` files).
+
+### 8. Known issues, limitations, and deferred tasks
+
+- **Live (PENDING):** MongoDB Atlas provisioning + integration tests; Zoho Mail config + deliverability verification (per `docs/INTEGRATION_SETUP.md`).
+- Security limitations: in-memory rate limiting (multi-instance — use Redis/edge WAF per docs); trust boundary on `x-forwarded-for`; production DB backups + retention (per checklist).
+- Phase 5.5 — Three.js signature hero animation — deferred (roadmap).
+
+### 9. Pending implementation phases
+
+- Phase 5.1 — Live Atlas + Zoho config/testing — not started.
+- Phase 5.5 — Three.js animation + visual enhancements — not started (roadmap).
+- Phase 6 — SEO/content consistency — not started.
+- Phase 7 — Final QA — not started.
+- Phase 8 — Deployment — not started.
+
+### 10. Exact next development task
+
+**MongoDB Atlas + Zoho Mail credential configuration (Phase 5.1)** — follow `docs/INTEGRATION_SETUP.md` step by step (MongoDB Atlas cluster, user, network allowlist, env vars; Zoho DNS/MX/SPF/DKIM/DMARC; contact form + early-access live tests).
+
+### 11. Recovering project context in a fresh OpenCode session
+
+1. `cd focus-owl-tech` and read in order: `docs/PROJECT_CONTEXT.md` → `docs/DEVELOPMENT_STATUS.md` → `docs/DEVELOPMENT_ROADMAP.md` → `docs/SESSION_HANDOVER.md`.
+2. Run `git status` / `git log --oneline -3` — expect clean tree on `phase-5-backend-leads`, HEAD = latest commit.
+3. Verify: `npm run lint`, `npx tsc --noEmit`, `npm run build`, `npm test`.
+4. Test API endpoints with curl (e.g., `curl -X POST http://localhost:3000/api/contact -H 'Content-Type: application/json' -d '{"name":"J","email":"j@c.co","service":"SaaS Development","description":"d"}'`).
+5. Scope: current phase — Phase 5.0 done; Phase 5.1 next (credentials).
+
+### 12. Running development servers
+
+- **Dev server:** `npm run dev` (from `focus-owl-tech/`; port 3000).
+- Status at session end: dev server running on port 3000 (verified: `GET /contact` → 200, all page routes 200).
