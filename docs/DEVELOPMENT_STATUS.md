@@ -126,14 +126,101 @@ From `focus-owl-tech/` (script: `/tmp/opencode/verify_phase45b.sh`):
 
 **Fix/resolution (user-side):** Disable the extension or use the extension-free browser profile. Verified: extension-free Chrome on `/services` → console has 0 errors/warnings (only HMR/React DevTools info). No app change made (do not hide the indicator).
 
-## Known limitations / pending decisions
+## Known limitations / pending decisions (Phase 4.5)
 
-- Day2Do details page (`/products/day2do`, Phase 4.6) not implemented yet — CTAs link to the canonical route per plan.
 - Export's invented specifics (dates, versions, percentages) not carried over — revisit in Phase 6 if product docs provide them.
+
+## Phase 4.6 — Day2Do Product Details Page (`/products/day2do`, `HeaderVariant = "a-classic"`)
+
+**Status:** complete — pending final sign-off from the user.
+
+### Route
+
+- `focus-owl-tech/src/app/products/day2do/page.tsx` — page + SEO metadata.
+
+### Created files
+
+| File | Purpose |
+| --- | --- |
+| `focus-owl-tech/src/app/products/day2do/page.tsx` | Route + metadata + section composition |
+| `focus-owl-tech/src/components/sections/day2do/index.ts` | Sections barrel export |
+| `focus-owl-tech/src/components/sections/day2do/Day2DoHero.tsx` | Export §1 — hero (H1, CTAs → `#early-adopter`/`#architecture`) |
+| `focus-owl-tech/src/components/sections/day2do/Day2DoDashboardPreview.tsx` | Export §2 — calm dashboard preview (client; micro-nav + filter pill state) |
+| `focus-owl-tech/src/components/sections/day2do/Day2DoKeyModules.tsx` | Export §3 — three pillars of daily marketing precision |
+| `focus-owl-tech/src/components/sections/day2do/Day2DoArchitectureStrip.tsx` | Export §4 — "Under the Hood" (Focus Owl Tech Advantage) |
+| `focus-owl-tech/src/components/sections/day2do/Day2DoEarlyAdopter.tsx` | Export §5 — early adopter form (local state, no backend) |
+
+### Design notes
+
+- Family A container (`Container`, max-w-7xl); full-bleed `bg-surface` hero; Family A styling per `HeaderVariant="a-classic"`.
+- Claims reduced per rules: quantitative metrics in hero ("94.8%", pipeline counts, "Q3" dates) → neutral descriptive values; footer badges (SOC2/ISO/GDPR) omitted (design-tokens.md unverified-claims policy); export `&amp;` string-literal bug fixed in `Day2DoKeyModules` (title renders "Integrated Campaign & Content Hub").
+- "Early Adopter" positioning preserved ("Early Adopter Program Open" pill, "Early Adopter Cohort" section, "Join the Early Adopter List" → `#early-adopter`).
+- CTA mapping: hero "View Architecture & Security" → `#architecture` (section id on same page); footer nav from `site.ts` (`a-classic`).
+
+### Phase 4.6 refinements (Day2Do full-page desktop visual review)
+
+Applied after the initial Phase 4.6 implementation, per the user's visual review notes:
+
+- Dashboard preview: constrained to the approved Family A 1280px content container (`Container`, `max-w-7xl`); outer section keeps a full-bleed `bg-surface` background; responsive spacing, `rounded-2xl` card + `sm:rounded-3xl`, subtle shadow; `min-h-[380px] sm:min-h-[460px]`; "Illustrative Product Preview" label visible at all widths (was `hidden md:…`); no page-level horizontal overflow at tested widths.
+- Claims neutralized (no invented operational claims retained):
+  - Hero pill: "Early Adopter Program Open" → "In Development · Early Access Interest"; trust badge "Autonomic Data Sync" → "Connected Workspace"; hero body: dropped the "Built on Focus Owl Tech's autonomic architecture…" clause in favor of neutral "connected, central workspace" copy.
+  - Architecture strip: "Enterprise-Grade Zero Trust Architecture" → "Security-Focused Architecture"; "Encrypted at rest, role-based access control, and complete immutable activity histories" → "Role-based access control and audit trails — security design goals, with persistence planned for early access".
+  - Key modules: "immutable audit trails" → "versioned audit records"; chip "Automated Compliance" → "Compliance Checks"; third module "Predictive Multi-Channel Dispatch" → "Multi-Channel Dispatch" (pacing chip "audience pacing" → "release scheduling").
+  - Dashboard: sample task title "Q3 Keynote Livestream Launch" → "Keynote Livestream Launch" (no date claims); filter caption now reads "Showing the {Week/Day/Quarter} sample — illustrative data, not live activity" (`aria-live`); sample captions update with the active filter.
+- Early adopter form (`Day2DoEarlyAdopter.tsx`): simulated success removed — valid submit now shows an honest `role="status"` notice ("Early access registration is not yet available. Send a product inquiry below.") and clears the input; no success/failure message is simulated; a product inquiry link to `routes.contact` added (Contact destination deferred to Phase 4.7); accessible email labeling (`sr-only` label, `#userEmail`, `type="email"`, `required`) and validation preserved for future integration; no React-state or localStorage persistence substituted for backend.
+- Interactions preserved and verified (micro-nav aria-pressed toggles, filter pills, keyboard focus).
+
+### Verification (Phase 4.6 refinements)
+
+From `focus-owl-tech/` (script: `/tmp/opencode/verify_day2do.mjs`, headless Chrome CDP, extension-free `--user-data-dir=/tmp/opencode/chrome-profile`; dev server on port 3000):
+
+| Check | Result |
+| --- | --- |
+| `npm run lint` | PASS (exit 0) |
+| `npx tsc --noEmit` | PASS (exit 0) |
+| `npm run build` | PASS (exit 0; routes include `/products/day2do`) |
+| `GET /products/day2do` | PASS (200; `<title>Day2Do \| Focus Owl Tech</title>`) |
+| Regressions: `GET /`, `/about`, `/services`, `/technologies`, `/products` | PASS (200) |
+| Inbound Day2Do links (`routes.day2do` on `/`, `/products`, `/about`) | PASS (all resolve 200) |
+| Responsive: 375 / 768 / 1024 / 1440 / 1920 | PASS — no horizontal overflow at any width (scrollWidth === innerWidth) |
+| Single H1 | PASS — 1 h1: "One connected workspace for your daily marketing execution." |
+| Dashboard container alignment | PASS — dashboard card width ≤ 1280px at all widths (311/704/960/1216/1216; ancestor has `max-w-7xl`) |
+| Horizontal overflow | PASS at all widths |
+| Dashboard interactions | PASS — nav buttons toggle `aria-pressed`; filter pills toggle `aria-pressed`; illustrative sample caption updates with active filter |
+| Keyboard accessibility | PASS — nav/filter controls focusable and focusable via `.focus()` (`document.activeElement` matches) |
+| Reduced-motion behavior | PASS — `matchMedia('(prefers-reduced-motion: reduce)')` true; hero `.animate-ping` computed `animationDuration` ≈ 1e-05s |
+| Browser console / hydration warnings | PASS — 0 console errors, 0 warnings (extension-free Chrome) |
+| Broken local assets | PASS — `/_next/image?url=%2Fimages%2Fday2do-logo.jpg` → 200 |
+| Early access form: no false success | PASS — valid email submit shows "Early access registration is not yet available…"; no "Thank you" message; input cleared; `role="status"` present |
+| Early access form: invalid email | PASS — React validation message "Please enter a valid email address." renders (dispatched submit; `type=email` blocks native `requestSubmit`) |
+| Original Stitch export integrity | PASS — `focus_owl_tech_day2do_product/code.html` unmodified |
+
+### Verification (Phase 4.6)
+
+From `focus-owl-tech/` (script: `/tmp/opencode/verify_phase46.sh`):
+
+- `npm run lint` — exit 0; `npx tsc --noEmit` — exit 0.
+- `npm run build` — exit 0 (routes include `/products/day2do`).
+- `GET /products/day2do` → 200 (`<title>Day2Do | Focus Owl Tech</title>`); single H1 present.
+- Inbound navigation: `href="/products/day2do"` present on `/`, `/products`, `/about`, `/technologies` (all resolve to the new route; no broken links).
+- Regressions: `GET /`, `/services`, `/about`, `/technologies`, `/products` → 200.
+- CDP structure (`/tmp/opencode/cdp_day2do.mjs`): H1 text, sections `#early-adopter`/`#architecture`, pipeline heading, key modules, architecture strip items, form present, reduced-motion support.
+- CDP interactions: micro-nav button click → active state (`aria-pressed`), filter pill click → active, email form submit → success message; buttons keyboard-focusable.
+- Responsive (CDP, `/tmp/opencode/cdp_day2do_responsive.mjs`): widths 375 / 768 / 1024 / 1440 / 1920 — no horizontal overflow, h1=1.
+- Hydration/runtime warnings (extension-free Chrome, `/tmp/opencode/cdp_warn_day2do.mjs`): 0 errors/warnings on `/products/day2do`.
+- Broken local assets: none (`day2do-logo.jpg` serves 200).
+- Stitch exports untouched.
+
+### Known limitations / pending decisions (Phase 4.6)
+
+- No SaaS backend (Phase 5); early-adopter form is local UI only — registration flow shown as "not yet available".
+- Dashboard preview data is illustrative ("Illustrative Product Preview" wording; sample captions update with active filter); not live customer activity.
+- Early access registration integration — recorded as Phase 5 task: server-side validation, spam protection, rate limiting, durable persistence or confirmed delivery, accurate success/error states.
+- Unified header branding / future product naming consistency — pending Phase 6.
 
 ## Known limitations / pending decisions
 
 - Day2Do image URL in the export (`lh3.googleusercontent.com/...`) was 403 during migration — the local asset `focus-owl-tech/public/images/day2do-logo.jpg` was used (per `focus-owl-tech/docs/asset-manifest.md`).
 - Unverified claims dropped; if evidence is later provided, they can be re-added (Phase 6).
 - **Unified header branding and navigation consistency across pages — pending Phase 6.**
-- Phase 4.6+ not started (awaiting user approval).
+- Phase 4.7+ not started (awaiting user approval).

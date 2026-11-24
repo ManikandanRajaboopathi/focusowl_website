@@ -12,7 +12,7 @@ All paths workspace-relative; Stitch exports are read-only sources of truth.
 | `/services` | `focus_owl_tech_services/code.html` | `focus-owl-tech/src/app/services/page.tsx` | `focus-owl-tech/src/components/sections/services/` |
 | `/technologies` | `focus_owl_tech_technologies/code.html` | `focus-owl-tech/src/app/technologies/page.tsx` | `focus-owl-tech/src/components/sections/technologies/` |
 | `/products` | `focus_owl_tech_products_ecosystem/code.html` (families A/B) | `focus-owl-tech/src/app/products/page.tsx` | `focus-owl-tech/src/components/sections/products/` |
-| `/products/day2do` | `focus_owl_tech_day2do_product/code.html` | Pending (Phase 4.6) | — |
+| `/products/day2do` | `focus_owl_tech_day2do_product/code.html` | `focus-owl-tech/src/app/products/day2do/page.tsx` | `focus-owl-tech/src/components/sections/day2do/` |
 | `/contact` | `focus_owl_tech_contact_us/code.html` | Pending (Phase 4.7) | — |
 
 Full route table: `focus-owl-tech/src/lib/site.ts` (`routes`).
@@ -29,6 +29,24 @@ Full route table: `focus-owl-tech/src/lib/site.ts` (`routes`).
 | Footer | Dark footer (badges + columns) | `Footer.tsx` (`a-tech` config in `site.ts`) | SOC2/ISO/GDPR badges + unroutable footer items omitted per approved plan |
 
 ## Products export → components (`focus_owl_tech_products_ecosystem/code.html`, 944 lines)
+
+*(completed Phase 4.5 — see `DEVELOPMENT_STATUS.md`)*
+
+## Day2Do product export → components (`focus_owl_tech_day2do_product/code.html`, 527 lines)
+
+| Export § | Heading | React component | Notes |
+| --- | --- | --- | --- |
+| §1 Hero (H1 + trust badges) | `Day2DoHero.tsx` | Family A (`a-classic`); CTAs → `#early-adopter`, `#architecture`; hero metrics replaced with neutral values ("High-Volume Publishing Flow", "Ongoing/Timely/Integrated"); "Zero Bloat Engineering" trust badge → "Streamlined Product Flow" |
+| §2 Dashboard preview | `Day2DoDashboardPreview.tsx` | Client (micro-nav + filter pill state); illustrative sample data; "Pending" label on Approvals (dropped "2") |
+| §3 Key modules | `Day2DoKeyModules.tsx` | 3 cards (Integrated Campaign & Content Hub — fixed `&amp;` string-literal bug; Frictionless Collaborative Approvals; Predictive Multi-Channel Dispatch) |
+| §4 Architecture strip (`id="architecture"`) | `Day2DoArchitectureStrip.tsx` | 3 items; "SOC2 Ready" dropped from "Enterprise-Grade Zero Trust Architecture" |
+| §5 Early adopter (`id="early-adopter"`) | `Day2DoEarlyAdopter.tsx` | Form: local state (email + success); success message neutralized; footer text neutralized |
+
+Day2Do visual-review refinements (Phase 4.6, see `DEVELOPMENT_STATUS.md`):
+
+- §2 dashboard: constrained to the Family A 1280px `Container` (outer section full-bleed); illustrative label "Illustrative Product Preview" visible at all widths; sample captions ("Showing the {Week/Day/Quarter} sample — illustrative data, not live activity") update with the active filter; dashboard task title "Q3 Keynote Livestream Launch" → "Keynote Livestream Launch" (no date claims).
+- Claims neutralized: "Early Adopter Program Open" → "In Development · Early Access Interest"; "Autonomic Sync Active" → "Connected Workspace"; "Enterprise-Grade Zero Trust Architecture" → "Security-Focused Architecture"; "Encrypted at rest, role-based access control, and complete immutable activity histories" → "Role-based access control and audit trails — security design goals"; "Automated Compliance" → "Compliance Checks"; "Predictive Multi-Channel Dispatch" → "Multi-Channel Dispatch"; "immutable audit trails" → "versioned audit records".
+- §5 early adopter form: simulated success removed (honest "Early access registration is not yet available" notice on valid submit; input cleared; no persistence substitute); product inquiry link → `routes.contact` (deferred to Phase 4.7); accessible email labeling/validation preserved for Phase 5 API integration.
 
 | Export § | Heading | React component | Notes |
 | --- | --- | --- | --- |

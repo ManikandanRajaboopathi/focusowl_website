@@ -29,7 +29,7 @@ Full route table lives in `focus-owl-tech/src/lib/site.ts` (`routes`). All 7 rou
 | `/services` | Services | Completed (Phase 4.2) |
 | `/technologies` | Technologies | Completed (Phase 4.4) |
 | `/products` | Products | Completed (Phase 4.5) |
-| `/products/day2do` | Day2Do product details | Pending (Phase 4.6) |
+| `/products/day2do` | Day2Do product details | Completed (Phase 4.6, visual-review refinements applied) |
 | `/contact` | Contact | Pending (Phase 4.7) |
 
 ## Design system

@@ -27,7 +27,8 @@ phase, an agent must update the persistent docs (see "Persistent doc ritual" bel
 
 - Stitch export folders (read-only): `executive_azure_slate/`, `focus_owl_tech_about_us/`, `focus_owl_tech_services/`, `focus_owl_tech_technologies/`, `focus_owl_tech_contact_us/`, `focus_owl_tech_day2do_product/`, `focus_owl_tech_products_ecosystem/`, `focus_owl_tech_multi_product_ecosystem_home/`.
 - App repo: `focus-owl-tech/` — App Router, Next.js 16, TypeScript 5, Tailwind v4.
-- Branches: `main` (baseline scaffold), `phase-4.4-technologies`, `phase-4.5-products` (current development branch).
+- Branches: `main` (baseline scaffold), `phase-4.4-technologies`, `phase-4.5-products`, `phase-4.6-day2do` (current development branch).
+- Dev server: port 3000; restart it with `npm run dev` if the server from the interrupted session is stale (TurbopackInternalError on all routes — delete `.next/dev/logs/next-development.log` and restart).
 - Design tokens: `focus-owl-tech/src/app/globals.css` (`@theme static`) — do not change values unless the approved design docs change first.
 
 ## Known quirks
