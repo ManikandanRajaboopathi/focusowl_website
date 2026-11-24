@@ -28,7 +28,7 @@ current status detail: `focus-owl-tech/docs/DEVELOPMENT_STATUS.md`.
 The project uses a Git checkpoint on branch `phase-4.4-technologies`:
 
 - `1144526` — "Checkpoint: Phase 0-4.3 implementation (approved baseline)" (pre-Phase 4.4).
-- `<commit>` — "Complete Phase 4.4: Technologies page and persistent project documentation" (Phase 4.4 changes).
+- `ab15de3` — "Complete Phase 4.4: Technologies page and persistent project documentation" (Phase 4.4 changes).
 
 ## Keeping this file current
 
