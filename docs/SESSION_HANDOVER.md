@@ -21,9 +21,9 @@ checkpoint for the current development session.
 
 ### 2. Git state
 
-- **Branch:** `phase-4.6-day2do` (current development branch).
-- **Latest commit:** `0f98e34` — "Complete Phase 4.6: Day2Do product details page".
-- **Working tree:** clean (no uncommitted changes).
+- **Branch:** `phase-4.7-contact` (current development branch, created from `phase-4.6-day2do`).
+- **Latest commit:** `99b24dd` — "Docs: Save development session handover checkpoint".
+- **Working tree:** Phase 4.7 implementation + doc updates are UNCOMMITTED (intentional: awaiting user visual review).
 
 ### 3. Completed development phases and approval status
 
@@ -118,7 +118,7 @@ Modified (docs):
 
 ### 9. Pending implementation phases
 
-- Phase 4.7 — Contact page (`/contact`, `HeaderVariant = "a-contact"`) — not started.
+- Phase 4.7 — Contact page — implemented (pending user visual review); not committed.
 - Phase 5 — Functional interactions + contact API + early access registration API — not started.
 - Phase 6 — SEO and content consistency, including unified header branding and navigation consistency — not started.
 - Phase 7 — Final QA — not started.
@@ -126,7 +126,7 @@ Modified (docs):
 
 ### 10. Exact next development task
 
-**Phase 4.7 — Contact Page** (`/contact`, `HeaderVariant = "a-contact"`). Not started until explicitly instructed. On start: read the docs per Section 1, verify Git state (expect clean tree on `phase-4.6-day2do` @ `0f98e34`), apply, verify, update the persistent docs, and commit.
+**Phase 5 — Functional interactions + contact API** (server-side validation, spam protection, rate limiting, honeypot, durable persistence or confirmed delivery, accurate loading/success/error states — see Phase 5 scope in `docs/DEVELOPMENT_ROADMAP.md` and the pending decisions in `docs/DEVELOPMENT_STATUS.md`). Not started until explicitly instructed.
 
 ### 11. Recovering project context in a fresh OpenCode session
 
@@ -147,6 +147,263 @@ Modified (docs):
 
 - Stitch export folders (read-only): `executive_azure_slate/`, `focus_owl_tech_about_us/`, `focus_owl_tech_services/`, `focus_owl_tech_technologies/`, `focus_owl_tech_contact_us/`, `focus_owl_tech_day2do_product/`, `focus_owl_tech_products_ecosystem/`, `focus_owl_tech_multi_product_ecosystem_home/`.
 - App repo: `focus-owl-tech/` — App Router, Next.js 16, TypeScript 5, Tailwind v4.
-- Branches: `main` (baseline scaffold), `phase-4.4-technologies`, `phase-4.5-products`, `phase-4.6-day2do` (current development branch).
+- Branches: `main` (baseline scaffold), `phase-4.4-technologies`, `phase-4.5-products`, `phase-4.6-day2do`, `phase-4.7-contact` (current development branch).
 - Design tokens: `focus-owl-tech/src/app/globals.css` (`@theme static`) — do not change values unless the approved design docs change first.
 - Dev server quick check: `curl -s http://localhost:3000/<route>` → expect 200.
+
+## Session checkpoint (end of session — Phase 4.7)
+
+### 1. Current date and session objective
+
+- **Date:** Tue Nov 24 2026.
+- **Objective:** Implement Phase 4.7 — Contact page (`/contact`) per the read-only export `focus_owl_tech_contact_us/code.html` (primary visual reference) and `executive_azure_slate/DESIGN.md` (supporting). Frontend implementation only; submission behavior documented as "not yet available" (Phase 5).
+
+### 2. Git state
+
+- **Branch:** `phase-4.7-contact` (created from `phase-4.6-day2do`; latest approved Phase 4.6 commit `0f98e34`).
+- **Latest commit:** `99b24dd` — "Docs: Save development session handover checkpoint" (documentation only).
+- **Working tree:** Phase 4.7 implementation + doc updates are UNCOMMITTED — intentional (awaiting user visual review; do not commit until approved).
+
+### 3. Completed development phases and approval status
+
+| Phase | Status | Approval |
+| --- | --- | --- |
+| 0–3 | ✅ Complete | Approved (baseline) |
+| 4.1 — Home | ✅ Complete | Approved |
+| 4.2 — Services | ✅ Complete | Approved |
+| 4.2 — About | ✅ Complete | Approved |
+| 4.4 — Technologies | ✅ Complete | Approved |
+| 4.5 — Products | ✅ Complete | Approved |
+| 4.6 — Day2Do | ✅ Complete | Approved (commit `0f98e34`) |
+| 4.7 — Contact | ✅ Implemented | Pending user visual review |
+| 5 — Functional + contact API | ⏸ Pending | Not started |
+| 6 — SEO/content consistency | ⏸ Pending | Not started |
+| 7 — Final QA | ⏸ Pending | Not started |
+| 8 — Deployment | ⏸ Pending | Not started |
+
+### 4. Work completed during this session
+
+1. Read all required docs (`PROJECT_CONTEXT.md`, `DEVELOPMENT_STATUS.md`, `DEVELOPMENT_ROADMAP.md`, `SESSION_HANDOVER.md`, `export-mapping.md`, `AGENTS.md`, `design-tokens.md`, `asset-manifest.md`) and inspected the read-only export `focus_owl_tech_contact_us/code.html` (390 lines).
+2. Created branch `phase-4.7-contact` from `phase-4.6-day2do` (verified clean tree at `99b24dd`).
+3. Implemented Phase 4.7: `src/app/contact/page.tsx` + `src/components/sections/contact/` (ContactHero, ContactForm client, ContactChannels, ContactProcess, ContactClosingCta, index.ts).
+4. Fixed two discovered issues during verification: (a) missing right-column wrapper around `ContactChannels` in the 2-col grid (overflow at narrow widths); (b) hero H1 overflow inside the flex wrapper (added `min-w-0`).
+5. Ran `npm run lint`, `npx tsc --noEmit`, `npm run build`, and dev-server GET checks; ran Chrome CDP verification — all PASS (see section 7).
+6. Updated persistent docs (`README.md`, `PROJECT_CONTEXT.md`, `DEVELOPMENT_ROADMAP.md` — 4.7 ✅ + current active phase, `DEVELOPMENT_STATUS.md` — new Phase 4.7 section, `export-mapping.md` — Contact export mapping, `SESSION_HANDOVER.md`).
+7. Implementation remains UNCOMMITTED per user instruction (awaiting visual review).
+
+### 5. Important architectural decisions and design constraints
+
+- **Paths are workspace-relative everywhere** (docs, code, comments) — no absolute HDD paths (preservation rule from `PROJECT_CONTEXT.md`).
+- **Read-only Stitch exports:** `focus_owl_tech_*/` and `executive_azure_slate/` — never modify or regenerate.
+- **Family A design system:** Contact page is Family A (`HeaderVariant = "a-contact"`, `h-20` header); content container `max-w-[1280px]` (`Container width="wide"`); full-bleed light sections (`bg-surface-canvas`); 2-col grid form + channels on the form/channels section (export parity).
+- **Form architecture:** fields with `id`s (`fullName`, `businessEmail`, `phoneNumber`, `companyName`, `serviceType`, `budgetRange`, `projectDescription`, `submit-btn`), form `id="enquiry-form"`, section `id="contact-form-section"`; canonical emails from `siteConfig.emails` (`src/lib/site.ts`); `autocomplete` attributes for accessibility.
+- **No fake submissions:** valid submit shows an honest `role="status"` notice ("Online inquiry submission is not yet available — your message has not been sent…"); no simulated success/delivery claims; React state only (no persistence) until Phase 5.
+- **No invented business data:** mailto channels use canonical `siteConfig.emails`; LinkedIn card informational-only (no invented URL); invented/unverified claims (SOC2, office hours, etc.) not carried over (design-tokens.md policy).
+
+### 6. Files created or modified (Phase 4.7, uncommitted)
+
+Created (application):
+- `focus-owl-tech/src/app/contact/page.tsx`
+- `focus-owl-tech/src/components/sections/contact/index.ts`
+- `focus-owl-tech/src/components/sections/contact/ContactHero.tsx`
+- `focus-owl-tech/src/components/sections/contact/ContactForm.tsx`
+- `focus-owl-tech/src/components/sections/contact/ContactChannels.tsx`
+- `focus-owl-tech/src/components/sections/contact/ContactProcess.tsx`
+- `focus-owl-tech/src/components/sections/contact/ContactClosingCta.tsx`
+
+Modified (docs):
+- `focus-owl-tech/README.md`
+- `focus-owl-tech/docs/PROJECT_CONTEXT.md`
+- `focus-owl-tech/docs/DEVELOPMENT_ROADMAP.md`
+- `focus-owl-tech/docs/DEVELOPMENT_STATUS.md`
+- `focus-owl-tech/docs/export-mapping.md`
+- `focus-owl-tech/docs/SESSION_HANDOVER.md`
+
+### 7. Verification results (PASS/FAIL — Phase 4.7)
+
+From `focus-owl-tech/` (headless Chrome CDP, extension-free browser profile; dev server on port 3000):
+
+| Check | Result |
+| --- | --- |
+| `npm run lint` | PASS (exit 0) |
+| `npx tsc --noEmit` | PASS (exit 0) |
+| `npm run build` | PASS (exit 0; `/contact` in routes) |
+| `GET /contact` | PASS (200; `<title>Contact \| Focus Owl Tech</title>`) |
+| Regressions: `GET /`, `/about`, `/services`, `/technologies`, `/products`, `/products/day2do` | PASS (200) |
+| Inbound Contact links (`routes.contact` on `/`, `/about`, `/services`, `/technologies`, `/products`) | PASS (≥1 link each) |
+| Responsive: 375 / 768 / 1024 / 1440 / 1920 | PASS — no horizontal overflow at any width (`scrollWidth === innerWidth`) |
+| Single H1 | PASS — 1 h1: "Let's Build Something Extraordinary Together." |
+| Form structure | PASS — required fields + `*` indicators, types (text/email/tel), autocomplete attributes, 8 service options + 5 budget options |
+| Channels / process / closing sections | PASS — 4 channel cards, 3 process steps, closing heading |
+| Required field validation | PASS — empty submit renders required errors for name/email/service/description |
+| Email validation | PASS — "not-an-email" → "Enter a valid business email address." |
+| No false successful submission | PASS — valid submit shows "not yet available" notice; no success message; no persistence |
+| Keyboard accessibility | PASS — inputs focusable (`document.activeElement` matches) |
+| Mobile menu | PASS — hamburger present; opens dialog (`aria-expanded=true`, links listed); closes |
+| Console/hydration warnings | PASS — 0 errors, 0 warnings (extension-free Chrome) |
+| Broken local images/assets | PASS — no `<img>` elements on `/contact` (icons via Material Symbols) |
+| Original Stitch export integrity | PASS — `focus_owl_tech_contact_us/code.html` unmodified |
+
+### 8. Known issues, limitations, and deferred tasks
+
+- Phase 4.7 implementation is uncommitted (awaiting user visual review).
+- Phase 5: early access registration API (Day2Do) + contact API (Phase 4.7 page form) — server-side validation, spam protection, rate limiting, honeypot, durable persistence or confirmed delivery, accurate success/error states.
+- Phase 6: SEO and content consistency, including unified header branding/navigation consistency.
+- Phase 7: Final QA. Phase 8: Deployment.
+
+### 9. Pending implementation phases
+
+- Phase 5 — Functional interactions + contact API + early access registration API — not started.
+- Phase 6 — SEO and content consistency (unified header branding and navigation consistency) — not started.
+- Phase 7 — Final QA — not started.
+- Phase 8 — Deployment — not started.
+
+### 10. Exact next development task
+
+**Phase 5 — Functional interactions + contact API** (server-side validation, spam protection, rate limiting, honeypot, durable persistence or confirmed delivery, accurate loading/success/error states). Not started until explicitly instructed.
+
+### 11. Recovering project context in a fresh OpenCode session
+
+1. `cd focus-owl-tech` and read in order: `docs/PROJECT_CONTEXT.md` → `docs/DEVELOPMENT_STATUS.md` → `docs/DEVELOPMENT_ROADMAP.md` → `docs/SESSION_HANDOVER.md` (per `AGENTS.md`).
+2. Run `git status` / `git log --oneline -3` in `focus-owl-tech/` — expect UNCOMMITTED Phase 4.7 work on branch `phase-4.7-contact`, HEAD `99b24dd`.
+3. Verify: `npm run lint`, `npx tsc --noEmit`, `npm run build`.
+4. Scope: current phase is Phase 4.7 (pending visual review); Phase 5 is the next implementation phase.
+5. Preservation: read-only Stitch exports (`focus_owl_tech_*/`, `executive_azure_slate/`); no redesign of approved pages.
+6. Use the extension-free Chrome profile to avoid the known hydration-mismatch noise; confirm with `curl -s http://localhost:3000/<route>`.
+
+### 12. Running development servers
+
+- **Dev server:** `npm run dev` (from `focus-owl-tech/`; Next.js 16.4.6, App Router, port 3000).
+- Status at session end: dev server running on port 3000 (verified: `GET /contact` → 200).
+
+## Session checkpoint (end of session — Phase 4.7, user visual-review refinements)
+
+### 1. Current date and session objective
+
+- **Date:** Tue Nov 24 2026.
+- **Objective:** Apply user visual-review refinements to the Phase 4.7 Contact page (`/contact`, branch `phase-4.7-contact`), run final verification, and commit per user authorization.
+
+### 2. Git state
+
+- **Branch:** `phase-4.7-contact` (created from `phase-4.6-day2do`; latest approved Phase 4.6 commit `0f98e34`).
+- **Latest commit:** `99b24dd` — "Docs: Save development session handover checkpoint" (previous documentation checkpoint; Phase 4.7 refinements uncommitted — the user approved commit at the end of this session, so commit as instructed).
+- **Working tree:** Phase 4.7 implementation + refinements + doc updates (uncommitted).
+
+### 3. Completed development phases and approval status
+
+| Phase | Status | Approval |
+| --- | --- | --- |
+| 0–3 | ✅ Complete | Approved (baseline) |
+| 4.1 — Home | ✅ Complete | Approved |
+| 4.2 — Services | ✅ Complete | Approved |
+| 4.2 — About | ✅ Complete | Approved |
+| 4.4 — Technologies | ✅ Complete | Approved |
+| 4.5 — Products | ✅ Complete | Approved |
+| 4.6 — Day2Do | ✅ Complete | Approved (commit `0f98e34`) |
+| 4.7 — Contact | ✅ Implemented + refined | User visual review completed; final approval granted at end of session |
+| 5 — Functional + contact API | ⏸ Pending | Not started |
+| 6 — SEO/content consistency | ⏸ Pending | Not started |
+| 7 — Final QA | ⏸ Pending | Not started |
+| 8 — Deployment | ⏸ Pending | Not started |
+
+### 4. Work completed during this session
+
+1. Read all required docs and the read-only export `focus_owl_tech_contact_us/code.html`; verified Git state (branch `phase-4.7-contact`, HEAD `99b24dd`, uncommitted Phase 4.7 work).
+2. Applied refinements:
+   - **Claims neutralized:** removed "review your enquiry within 24 business hours"; removed "Response SLA" + "Within 24 Business Hours"; "Office & Remote Operations" → "Business Collaboration"; removed regional hub claims (US/Europe/APAC) from the description; neutralized privacy notice ("handled with care", no security claims); reviewed hero badges ("Confidentiality Assured" → "Secure Communication Channels", "Direct Senior Engineer Access" → "Structured Engineering Engagement") and process step-3 footer ("Full milestone predictability" → "Transparent engineering roadmap").
+   - **Availability notice:** added visible notice before the submit button: "Online inquiry submission is not yet available."
+   - **LinkedIn card removed** from `ContactChannels.tsx` (no verified profile URL in source).
+3. **Dev-issue investigation** (screenshot showed "3 Issues"):
+   - App-level issue found: `selected` on `<option>` in the budget select (React error in log) — FIXED (0 occurrences after rerun; verified).
+   - Hydration mismatch warnings in `.next/dev/logs/next-development.log` — verified not reproducible on `/contact` with extension-free profile (0 new entries; `bis_skin_checked` markers 0) — consistent with documented AdBlock injection artifact; no app changes made to accommodate extensions.
+4. Fixed the `selected` issue and re-ran `npm run lint` (PASS), `npx tsc --noEmit` (PASS), `npm run build` (PASS, `/contact` in routes).
+5. Ran Chrome CDP verification — all PASS (section 7).
+6. Updated persistent docs (`README.md`, `PROJECT_CONTEXT.md`, `DEVELOPMENT_ROADMAP.md`, `DEVELOPMENT_STATUS.md`, `export-mapping.md`, `SESSION_HANDOVER.md`).
+7. Committed with message: `Complete Phase 4.7: Contact page implementation` (per user authorization).
+
+### 5. Important architectural decisions and design constraints
+
+- **Paths are workspace-relative everywhere** (docs, code, comments) — no absolute HDD paths (preservation rule from `PROJECT_CONTEXT.md`).
+- **Read-only Stitch exports:** `focus_owl_tech_*/` and `executive_azure_slate/` — never modify or regenerate.
+- **Family A design system:** Contact page is Family A (`HeaderVariant = "a-contact"`, `h-20` header); content container `max-w-[1280px]` (`Container width="wide"`); full-bleed light sections (`bg-surface-canvas`).
+- **Form architecture:** fields with `id`s (`fullName`, `businessEmail`, `phoneNumber`, `companyName`, `serviceType`, `budgetRange`, `projectDescription`, `submit-btn`), form `id="enquiry-form"`, section `id="contact-form-section"`; canonical emails from `siteConfig.emails` (`src/lib/site.ts`); no `selected` on options (React-controlled selects).
+- **No fake submissions:** valid submit shows honest `role="status"` notice ("Online inquiry submission is not yet available — your message has not been sent…"); React state only (no persistence) until Phase 5.
+- **No invented business data:** mailto channels use canonical `siteConfig.emails`; LinkedIn card removed; no office/hours/certification claims (unverified-claims policy).
+
+### 6. Files created or modified (Phase 4.7 refinements)
+
+Created (application):
+- `focus-owl-tech/src/app/contact/page.tsx`
+- `focus-owl-tech/src/components/sections/contact/index.ts`
+- `focus-owl-tech/src/components/sections/contact/ContactHero.tsx`
+- `focus-owl-tech/src/components/sections/contact/ContactForm.tsx`
+- `focus-owl-tech/src/components/sections/contact/ContactChannels.tsx`
+- `focus-owl-tech/src/components/sections/contact/ContactProcess.tsx`
+- `focus-owl-tech/src/components/sections/contact/ContactClosingCta.tsx`
+
+Modified (docs):
+- `focus-owl-tech/README.md`
+- `focus-owl-tech/docs/PROJECT_CONTEXT.md`
+- `focus-owl-tech/docs/DEVELOPMENT_ROADMAP.md`
+- `focus-owl-tech/docs/DEVELOPMENT_STATUS.md`
+- `focus-owl-tech/docs/export-mapping.md`
+- `focus-owl-tech/docs/SESSION_HANDOVER.md`
+
+### 7. Verification results (PASS/FAIL — Phase 4.7, post-refinements)
+
+From `focus-owl-tech/` (headless Chrome CDP, extension-free browser profile; dev server on port 3000):
+
+| Check | Result |
+| --- | --- |
+| `npm run lint` | PASS (exit 0) |
+| `npx tsc --noEmit` | PASS (exit 0) |
+| `npm run build` | PASS (exit 0; `/contact` in routes) |
+| `GET /contact` | PASS (200; `<title>Contact \| Focus Owl Tech</title>`) |
+| Regressions: `GET /`, `/about`, `/services`, `/technologies`, `/products`, `/products/day2do` | PASS (200) |
+| Inbound Contact links (`routes.contact`) | PASS (≥1 link on `/`, `/about`, `/services`, `/technologies`, `/products`) |
+| Responsive: 375 / 768 / 1024 / 1440 / 1920 | PASS — no horizontal overflow at any width (`scrollWidth === innerWidth`) |
+| Single H1 | PASS — 1 h1: "Let's Build Something Extraordinary Together." |
+| Form structure | PASS — required fields, types (`text`/`email`/`tel`), autocomplete attributes, 8 service + 5 budget options, required `*` indicators |
+| Static availability notice | PASS — "Online inquiry submission is not yet available." visible before submit button |
+| Channels / process / closing | PASS — 3 channel cards, LinkedIn absent, 3 process steps, closing heading |
+| Required field validation | PASS — empty submit renders required errors |
+| Email validation | PASS — "not-an-email" → error message |
+| No false successful submission | PASS — valid submit shows "not yet available" notice; no success; no persistence |
+| Keyboard accessibility | PASS — inputs focusable |
+| Mobile menu | PASS — hamburger present; opens dialog; closes |
+| Console/hydration warnings | PASS — 0 errors/warnings/hydration messages (extension-free) |
+| Browser extension markers | PASS — `bis_skin_checked` count 0 |
+| Removed claims | PASS — "24 business hours", "Within 24 Business Hours", "Response SLA", "Office & Remote Operations", "LinkedIn", "Confidentiality Assured", "Direct Senior Engineer Access", "Full milestone predictability", "enterprise-grade", hub mentions: absent |
+| Original Stitch export integrity | PASS — `focus_owl_tech_contact_us/code.html` unmodified |
+
+### 8. Known issues, limitations, and deferred tasks
+
+- Online inquiry submission unavailable until Phase 5 (contact API).
+- Mailbox ownership/deliverability of canonical emails — production release requirement for Phase 5.
+- Phase 6: SEO/content consistency + unified header branding/navigation consistency.
+- Phase 7: Final QA. Phase 8: Deployment.
+
+### 9. Pending implementation phases
+
+- Phase 5 — Functional interactions + contact API + early access registration API + email provider configuration + mailbox verification — not started.
+- Phase 6 — SEO and content consistency — not started.
+- Phase 7 — Final QA — not started.
+- Phase 8 — Deployment — not started.
+
+### 10. Exact next development task
+
+**Phase 5 — Functional interactions + contact API** (contact inquiry API with server-side validation, spam protection, rate limiting, honeypot, durable persistence or confirmed delivery, accurate states; plus Day2Do early access registration API; email provider configuration; mailbox verification). Not started until explicitly instructed.
+
+### 11. Recovering project context in a fresh OpenCode session
+
+1. `cd focus-owl-tech` and read in order: `docs/PROJECT_CONTEXT.md` → `docs/DEVELOPMENT_STATUS.md` → `docs/DEVELOPMENT_ROADMAP.md` → `docs/SESSION_HANDOVER.md` (per `AGENTS.md`).
+2. Run `git status` / `git log --oneline -3` in `focus-owl-tech/` — expect clean tree on branch `phase-4.7-contact`, HEAD = latest commit.
+3. Verify: `npm run lint`, `npx tsc --noEmit`, `npm run build`.
+4. Scope: current phase — Phase 4.7 done; Phase 5 is next.
+5. Preservation: read-only Stitch exports; no redesign of approved pages.
+6. Use the extension-free Chrome profile to avoid the known hydration-mismatch noise.
+
+### 12. Running development servers
+
+- **Dev server:** `npm run dev` (from `focus-owl-tech/`; Next.js 16.4.6, port 3000).
+- Status at session end: dev server running on port 3000 (verified: `GET /contact` → 200).

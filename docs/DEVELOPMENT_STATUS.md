@@ -218,9 +218,82 @@ From `focus-owl-tech/`:
 - Early access registration integration — recorded as Phase 5 task: server-side validation, spam protection, rate limiting, durable persistence or confirmed delivery, accurate success/error states.
 - Unified header branding / future product naming consistency — pending Phase 6.
 
+## Phase 4.7 — Contact Page (`/contact`, `HeaderVariant = "a-contact"`)
+
+**Status:** implemented — user visual review completed; refinements applied (claims neutralized, LinkedIn card removed, availability notice added).
+
+### Route
+
+- `focus-owl-tech/src/app/contact/page.tsx` — page + SEO metadata.
+
+### Created files
+
+| File | Purpose |
+| --- | --- |
+| `focus-owl-tech/src/app/contact/page.tsx` | Route + metadata + section composition (`PageShell` header variant `a-contact`) |
+| `focus-owl-tech/src/components/sections/contact/index.ts` | Sections barrel export |
+| `focus-owl-tech/src/components/sections/contact/ContactHero.tsx` | Export §1 — hero (light canvas, "LET'S CONNECT" pill, H1, reassurance badges) |
+| `focus-owl-tech/src/components/sections/contact/ContactForm.tsx` | Export §2 left — enquiry form card (client; `id="enquiry-form"`, `id="contact-form-section"`) |
+| `focus-owl-tech/src/components/sections/contact/ContactChannels.tsx` | Export §2 right — "Other Ways to Connect" cards (mailto: links from `siteConfig.emails`) |
+| `focus-owl-tech/src/components/sections/contact/ContactProcess.tsx` | Export §3 — "What Happens Next?" 3-step process |
+| `focus-owl-tech/src/components/sections/contact/ContactClosingCta.tsx` | Export §4 — dark navy closing, "Start a Conversation" scroll-to-form CTA |
+
+### Design fidelity notes (from `focus_owl_tech_contact_us/code.html`, primary visual reference)
+
+- Family A container (`max-w-[1280px]`, `Container width="wide"`); full-bleed light sections (`bg-surface-canvas`); `Container` used for the hero (export uses `max-w-[1280px]` per `docs/design-tokens.md`).
+- 2-column grid on the form/channels section: form card (7 cols) + channels card (5 cols) — preserved.
+- Export copy preserved: hero H1 "Let's Build Something Extraordinary Together." (gradient "Extraordinary"), subtitle, form fields ("Full Name", "Business Email", "Phone Number (Optional)", "Company Name (Optional)", "Service Interested In", "Project Budget (Optional)", "Project Description"), service/budget option lists, "Send Enquiry" button (gradient CTA, export style), form card copy ("Tell Us About Your Project" / subtitle).
+- Client-side form validation: required indicators, required fields (name, business email, service, project description), email format validation, inline `role="alert"` messages, `role="status"` notices.
+
+### Refinements (user visual approval — Phase 4.7, dated ~Nov 24 2026)
+
+- Removed unsupported business claims: "review your enquiry within 24 business hours" (subtitle copy), "Response SLA" + "Within 24 Business Hours" (remote-operations box), "Office & Remote Operations" → neutral "Business Collaboration", operational hubs across US/Europe/APAC removed (description rewritten as "Global remote-first engineering framework — structured coordination across regions and time zones through our secure, reliable channels"), footer badge "Confidentiality Assured" → "Secure Communication Channels", "Direct Senior Engineer Access" → "Structured Engineering Engagement", process step-3 footer "Full milestone predictability" → "Transparent engineering roadmap".
+- Added visible pre-submission notice before the submit button: "Online inquiry submission is not yet available." (client `<p>`).
+- Neutralized privacy notice: "We respect your privacy. Your information is handled with care and will not be used for unsolicited marketing."
+- Removed the informational-only LinkedIn card (no verified LinkedIn profile URL in source); layout rebalanced naturally (3 channel cards, no placeholders).
+- App-level issue found during verification fixed: removed `selected` attribute on the budget `<option>` (React logged "Use the `defaultValue` or `value` props on <select> instead of setting `selected` on `<option>`"; now 0 occurrences in `.next/dev/logs/next-development.log`).
+
+### Dev-issue investigation (3 Issues in dev overlay, extension-free Chrome)
+
+- App-level: `selected` on `<option>` in the budget select (see above) — FIXED (0 in log after rerun).
+- Hydration mismatches (log has 16 entries; extension-free CDP on `/contact` shows 0 new entries during rerun; `bis_skin_checked` markers 0) — consistent with the documented AdBlock injection artifact (SESSION_HANDOVER: browser has extension ID `eppiocemhjplcgkofciiegomcon`). Verified: extension-free profile on `/contact` → console 0 errors/warnings, 0 hydration messages, 0 `bis_skin_checked` markers. No app changes made to accommodate extensions (per user instruction).
+
+### Verification (Phase 4.7, post-refinements)
+
+From `focus-owl-tech/` (headless Chrome CDP, extension-free browser profile; dev server on port 3000):
+
+| Check | Result |
+| --- | --- |
+| `npm run lint` | PASS (exit 0) |
+| `npx tsc --noEmit` | PASS (exit 0) |
+| `npm run build` | PASS (exit 0; `/contact` in routes) |
+| `GET /contact` | PASS (200; `<title>Contact \| Focus Owl Tech</title>`) |
+| Regressions: `GET /`, `/about`, `/services`, `/technologies`, `/products`, `/products/day2do` | PASS (200) |
+| Inbound Contact links (`routes.contact`) | PASS (present on `/`, `/about`, `/services`, `/technologies`, `/products`) |
+| Responsive: 375 / 768 / 1024 / 1440 / 1920 | PASS — no horizontal overflow at any width (`scrollWidth === innerWidth`) |
+| Single H1 | PASS — 1 h1: "Let's Build Something Extraordinary Together." |
+| Form structure | PASS — required fields, types (`text`/`email`/`tel`), autocomplete attributes (`name`/`email`/`tel`/`organization`/`off`), 8 service options + 5 budget options, required `*` indicators |
+| Static availability notice | PASS — "Online inquiry submission is not yet available." rendered before the submit button |
+| Channels / process / closing sections | PASS — 3 channel cards ("Email Us", "Business Enquiries", "General Support"), LinkedIn card absent, 3 process steps, closing heading |
+| Required field validation | PASS — empty submit renders required errors for name/email/service/description |
+| Email validation | PASS — "not-an-email" → "Enter a valid business email address." |
+| No false successful submission | PASS — valid submit shows the "not yet available" notice; no success message; no persistence |
+| Keyboard accessibility | PASS — inputs focusable (`document.activeElement` matches) |
+| Mobile menu | PASS — hamburger present; opens dialog (`aria-expanded=true`, links listed); closes |
+| Console/hydration warnings | PASS — 0 errors, 0 warnings, 0 hydration messages (extension-free) |
+| Browser extension markers | PASS — `bis_skin_checked` attribute count 0 (extension-free profile) |
+| Removed claims | PASS — "24 business hours", "Within 24 Business Hours", "Response SLA", "Office & Remote Operations", "LinkedIn", "Confidentiality Assured", "Direct Senior Engineer Access", "Full milestone predictability", "enterprise-grade", regional hub mentions: all absent from page text |
+| Original Stitch export integrity | PASS — `focus_owl_tech_contact_us/code.html` unmodified |
+
+### Known limitations / pending decisions (Phase 4.7)
+
+- Online inquiry submission is not available until Phase 5 (server-side validation, spam protection, rate limiting, honeypot, durable persistence or confirmed delivery, accurate loading/success/error states).
+- Mailbox ownership and deliverability of `contact@focusowltech.com`, `partnerships@focusowltech.com`, `support@focusowltech.com` (canonical in `src/lib/site.ts`) must be verified before Phase 5 launch.
+- Unverified certifications/claims (SOC2, ISO 27001, GDPR) remain absent (design-tokens.md policy).
+
 ## Known limitations / pending decisions
 
 - Day2Do image URL in the export (`lh3.googleusercontent.com/...`) was 403 during migration — the local asset `focus-owl-tech/public/images/day2do-logo.jpg` was used (per `focus-owl-tech/docs/asset-manifest.md`).
 - Unverified claims dropped; if evidence is later provided, they can be re-added (Phase 6).
 - **Unified header branding and navigation consistency across pages — pending Phase 6.**
-- Phase 4.7+ not started (awaiting user approval).
+- Phase 5+ not started (awaiting user approval).

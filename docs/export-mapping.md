@@ -13,7 +13,7 @@ All paths workspace-relative; Stitch exports are read-only sources of truth.
 | `/technologies` | `focus_owl_tech_technologies/code.html` | `focus-owl-tech/src/app/technologies/page.tsx` | `focus-owl-tech/src/components/sections/technologies/` |
 | `/products` | `focus_owl_tech_products_ecosystem/code.html` (families A/B) | `focus-owl-tech/src/app/products/page.tsx` | `focus-owl-tech/src/components/sections/products/` |
 | `/products/day2do` | `focus_owl_tech_day2do_product/code.html` | `focus-owl-tech/src/app/products/day2do/page.tsx` | `focus-owl-tech/src/components/sections/day2do/` |
-| `/contact` | `focus_owl_tech_contact_us/code.html` | Pending (Phase 4.7) | — |
+| `/contact` | `focus_owl_tech_contact_us/code.html` | `focus-owl-tech/src/app/contact/page.tsx` | `focus-owl-tech/src/components/sections/contact/` |
 
 Full route table: `focus-owl-tech/src/lib/site.ts` (`routes`).
 
@@ -57,6 +57,16 @@ Day2Do visual-review refinements (Phase 4.6, see `DEVELOPMENT_STATUS.md`):
 | §4 | Product Philosophy (`#product-philosophy`) | `ProductsPhilosophy.tsx` | 4 pillars (PRINCIPLE // 01–04) |
 | §5 | Closing CTA (dark navy) | `ProductsClosingCta.tsx` | "Let's Connect" → `/contact`; export `href="#newsletter"` → `/contact` (no newsletter route; labeled "Request Product Updates") |
 | Footer | Family B footer | `Footer.tsx` (`b` config in `site.ts`) | Certifications (SOC2/ISO/GDPR) omitted per approved plan |
+
+| Export § | Heading | React component | Notes |
+| --- | --- | --- | --- |
+| §1 Hero (LIGHT THEME) | `ContactHero.tsx` | Family A (`a-contact`); "LET'S CONNECT" pill, H1 gradient, reassurance badges |
+| §2 Main Contact & Enquiry (2-col grid) | `ContactForm.tsx` (client) + `ContactChannels.tsx` | Form card (7 cols) + channels card (5 cols); ids `enquiry-form`, `contact-form-section`; fields Full Name / Business Email / Phone (Optional) / Company Name (Optional) / Service Interested In / Project Budget (Optional) / Project Description; service + budget option lists preserved |
+| §2 Right column | `ContactChannels.tsx` | "Other Ways to Connect" — Email Us, Business Enquiries, General Support (mailto → `siteConfig.emails` in `site.ts`); Office & Remote Operations box → neutral "Business Collaboration" (user visual-review refinements: regional hub/SLA claims removed) |
+| §3 What Happens Next (3-step) | `ContactProcess.tsx` | "TRANSPARENT ENGAGEMENT" eyebrow, "What Happens Next?", 3 sequential steps (01 Share Your Requirements / 02 Discuss the Right Solution / 03 Plan the Next Steps) with footer lines |
+| §4 Closing (DEEP OBSIDIAN DARK NAVY) | `ContactClosingCta.tsx` | "Your Next Big Idea Starts with a Conversation." + CTA "Start a Conversation" (scrolls to form); unverified export badges (SOC2 Calibrated Confidentiality) dropped per approved plan |
+
+Phase 4.7 user visual-review refinements (see `DEVELOPMENT_STATUS.md`): claims neutralized ("Confidentiality Assured" → "Secure Communication Channels", "Direct Senior Engineer Access" → "Structured Engineering Engagement", "Full milestone predictability" → "Transparent engineering roadmap"; "24 business hours"/SLA claims removed), LinkedIn card removed, privacy notice neutralized ("handled with care", no security claims), visible pre-submission notice "Online inquiry submission is not yet available." before the send button.
 
 ## General mapping rules (keep for future phases)
 
