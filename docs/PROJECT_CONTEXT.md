@@ -16,6 +16,7 @@ change cannot invalidate this context.
 | Language | TypeScript 5 (strict; path alias `@/* → src/*` via `focus-owl-tech/tsconfig.json`) |
 | Styling | Tailwind CSS 4.3.3 + `@tailwindcss/turbopack` (`focus-owl-tech/next.config.ts`) |
 | React | 19.3.0 |
+| 3D (Phase 5.5.1+) | Three.js + React Three Fiber (client-only, dynamically imported; see `focus-owl-tech/docs/ANIMATION_ARCHITECTURE.md`) |
 | Paths alias | `@/…` = `focus-owl-tech/src/…` |
 
 ## Routes (App Router)
@@ -50,9 +51,10 @@ Full route table lives in `focus-owl-tech/src/lib/site.ts` (`routes`). All 7 rou
 1. Pages live in `focus-owl-tech/src/app/<route>/page.tsx` and compose shared sections from `focus-owl-tech/src/components/sections/<family>/`.
 2. Shared layout (`Header`, `Footer`, `MobileMenu`, `PageShell`) is in `focus-owl-tech/src/components/layout/`.
 3. Shared UI primitives (`Button`, `Card`, `Container`, `Eyebrow`, `Icon`, `SectionHeading`) are in `focus-owl-tech/src/components/ui/`.
-4. **Unverified claims are not migrated** (design-tokens.md "Unverified claims (Phase 6a)"): SOC2/ISO 27001/GDPR badges, uptime/SLA percentages, latency ms, savings %, etc.
-5. Export `href="#"` / `data-path` CTAs map to real routes (`focus-owl-tech/src/lib/site.ts`).
-6. Fonts: Inter (400–700) + Plus Jakarta Sans (600–700); Material Symbols Outlined loaded in `focus-owl-tech/src/app/layout.tsx`.
+4. Three.js scene components (Phase 5.5.1+) live in `focus-owl-tech/src/components/three/` — always progressive enhancement over the CSS fallback; see `focus-owl-tech/docs/ANIMATION_ARCHITECTURE.md`.
+5. **Unverified claims are not migrated** (design-tokens.md "Unverified claims (Phase 6a)"): SOC2/ISO 27001/GDPR badges, uptime/SLA percentages, latency ms, savings %, etc.
+6. Export `href="#"` / `data-path` CTAs map to real routes (`focus-owl-tech/src/lib/site.ts`).
+7. Fonts: Inter (400–700) + Plus Jakarta Sans (600–700); Material Symbols Outlined loaded in `focus-owl-tech/src/app/layout.tsx`.
 
 ## Environment
 
@@ -77,6 +79,7 @@ npx tsc --noEmit     # type check
 - `focus-owl-tech/docs/DEVELOPMENT_STATUS.md` — current phase details and verification results.
 - `focus-owl-tech/docs/SESSION_HANDOVER.md` — instructions for future sessions.
 - `focus-owl-tech/docs/export-mapping.md` — export → component/route mapping.
+- `focus-owl-tech/docs/ANIMATION_ARCHITECTURE.md` — Three.js/animation architecture (Phase 5.5.x).
 - `focus-owl-tech/README.md` — project overview and setup.
 
 ## Preservation rules (global)

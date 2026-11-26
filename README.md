@@ -15,7 +15,8 @@ Corporate website migration (App Router, TypeScript, Tailwind CSS).
 - **Phase 4.5 — Products:** ✅ complete (`src/app/products/page.tsx`)
 - **Phase 4.6 — Day2Do product details:** ✅ complete (`src/app/products/day2do/page.tsx`)
 - **Phase 4.7 — Contact:** ✅ complete (`src/app/contact/page.tsx`, visual-review refinements applied)
-- **Phase 5 — Backend & lead capture:** ✅ implemented (API + frontend integration; pending MongoDB Atlas / Zoho Mail credentials; `docs/INTEGRATION_SETUP.md`)
+- **Phase 5 — Backend & lead capture:** ✅ Phase 5.0 implemented (API + frontend integration; committed `8c2e844`); ⏸ Phase 5.1 deferred pending MongoDB Atlas / Zoho Mail credentials (`docs/INTEGRATION_SETUP.md`)
+- **Phase 5.5.1 — Three.js foundation & brand geometry prototype:** ✅ implemented, pending visual review (`docs/ANIMATION_ARCHITECTURE.md`)
 - **Phase 6 — SEO:** ⏸ pending
 - **Phase 7 — Final QA:** ⏸ pending
 - **Phase 8 — Deployment:** ⏸ pending

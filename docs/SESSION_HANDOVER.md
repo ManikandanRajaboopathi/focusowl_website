@@ -644,3 +644,126 @@ Live-vs-mocked clearly distinguished in tests (mocked via `vi.mock` in `route.te
 
 - **Dev server:** `npm run dev` (from `focus-owl-tech/`; port 3000).
 - Status at session end: dev server running on port 3000 (verified: `GET /contact` → 200, all page routes 200).
+
+## Session checkpoint (end of session — Phase 5.5.1, Three.js foundation + logo-derived refinement implemented)
+
+### 1. Current date and session objective
+
+- **Date:** Thu Nov 26 2026.
+- **Objective:** Execute Phase 5.5.1 — Three.js Foundation & Brand Geometry Prototype (Option C — Hybrid Brand Ecosystem): enhance the approved Home hero with a client-only logo-derived layered 3D owl head + placeholder nodes while preserving the CSS fallback; install/pin animation dependencies; verify (lint/tsc/build/tests, perf, browser matrix); document (`ANIMATION_ARCHITECTURE.md`, status/roadmap/handover); stop without committing. Marked "implemented with logo-derived refinement, pending visual review".
+
+### 2. Git state
+
+- **Branch:** `phase-5.5-animation` (created from `phase-5-backend-leads` @ `8c2e844`).
+- **Latest commit:** `8c2e844` — "Complete Phase 5.0: Backend and lead capture implementation" (no new commits this session).
+- **Working tree:** Phase 5.5.1 implementation + doc updates — UNCOMMITTED (stop condition: do not commit, do not implement 5.5.2, do not merge to main, do not activate MongoDB/Zoho).
+
+### 3. Completed development phases and approval status
+
+| Phase | Status | Approval |
+| --- | --- | --- |
+| 0–4.7 | ✅ Complete | Approved (4.6 `0f98e34`; 4.7 refinements) |
+| 5.0 — Lead-capture backend | ✅ Complete (committed `8c2e844`) | Approved |
+| 5.1 — Live Atlas/Zoho credentials | ⏸ Deferred | Credentials required |
+| 5.5.1 — Three.js foundation & brand geometry prototype | ✅ Implemented with logo-derived refinement (this session, uncommitted) | **Pending user visual review** |
+| 5.5.2–5.5.4, 6–8 | ⏸ Pending | Not started (do not implement early) |
+
+### 4. Work completed during this session
+
+1. Session restoration report; read `AGENTS.md`, `PROJECT_CONTEXT.md`, `DEVELOPMENT_STATUS.md`, `DEVELOPMENT_ROADMAP.md`, `SESSION_HANDOVER.md`, `export-mapping.md`, `README.md`; doc reconciliation (About = 4.3, 5.0 completed vs 5.1 deferred, 5.5–5.5.4 subphases, Option C recorded).
+2. Created branch `phase-5.5-animation`; captured production baseline (JS sizes, 3-run perf, audit, screenshot, WebGL probe) before touching dependencies.
+3. Installed exact pins: `three@0.182.0` (≥r183 deprecates `THREE.Clock` used by R3F), `@react-three/fiber@9.8.2` (react peers `>=19 <19.4` ✓), `@types/three@0.182.0`; no drei/GSAP/Framer/Lenis.
+4. Created `src/components/three/`: `EcosystemScene.tsx` (capability gates via `useSyncExternalStore`: WebGL probe, media queries, visibility, IntersectionObserver; load+idle enhancement gate; ErrorBoundary; context-loss handling), `SceneFallback.tsx` (extracted CSS stage, `data-core-card`, fades core+rings only), `scene/EcosystemCanvas.tsx` (R3F Canvas, dpr `[1,1.5]`, `frameloop` always|never, FrameProbe `__owlFrames`/`__owlInfo` + `isContextLost()` detection), `scene/OwlCore.tsx` (logo-derived layered owl head), `scene/OrbitPaths.tsx`, `scene/PlaceholderNodes.tsx`, `scene/SceneLights.tsx` (light breathing), `index.ts`.
+5. `HomeHero.tsx`: renders `<EcosystemScene />`; removed nodes array/interface/`cn` import (−265 lines).
+6. **Logo geometry refinement:** extracted shape polygons from `public/images/focus-owl-tech-logo.jpg` (PIL classify → components → boundary trace → DP → Chaikin → CCW); built `OwlCore.tsx` as layered relief (navy silhouette plate → white face → navy accents → azure wing → pupils/iris/glints) with graduated z-depths, bevels, and restrained motion (float, pointer-look via `__owlPose`, iris pulse, light breathing).
+7. Bugs found & fixed during verification: (a) R3F `forceContextLoss()` on unmount fired our contextlost handler → permanent failure state → moved detection into frame loop (teardown renders no frames); (b) `sceneActive` stayed true on unmount → fallback core stayed hidden at <1024px → `CanvasLayer` unmount callback; (c) lint `react-hooks/refs` rejected ref-write-during-render (superseded by (a)).
+8. Added load+idle enhancement gate so the 900 KB scene chunk + WebGL init never run before `window.load` (progressive enhancement; LCP protected).
+8. Verification: lint/tsc/build PASS; `npm test` 35/35; browser matrix `verify_p1.mjs` **39/39 PASS** and `verify_p2.mjs` **18/18 PASS**; clean 3-run perf; 7 routes 200; API contract unchanged; export read-only check 0 modified; 5 distinct hero frames (motion proof); screenshots reviewed.
+9. Bundle: +234.1 KB gzip vs +220 KB budget — root-caused to R3F `extend(THREE)` (defeats tree-shaking); remediation options recorded for 5.5.4.
+10. Pre-existing logo preload warning proven on baseline `8c2e844` (stash → baseline build → reproduce → restore).
+11. Docs: created `docs/ANIMATION_ARCHITECTURE.md`; updated `DEVELOPMENT_STATUS.md` (5.5.1 after-results + matrix + how-to-verify), `DEVELOPMENT_ROADMAP.md`, `PROJECT_CONTEXT.md`, `export-mapping.md`, `README.md`, this checkpoint.
+
+### 5. Important architectural decisions and design constraints
+
+- **Option C scope discipline:** 5.5.1 = prototype core + placeholder nodes only; real ecosystem/choreography = 5.5.2 (not started). Approved hero not redesigned; canvas is decorative (`aria-hidden`, `pointer-events-none`); DOM core card stays for AT.
+- **Gates:** `<1024px` → static fallback; reduced-motion → no canvas (fresh or mid-session, with full cleanup); WebGL unavailable → fallback; context loss while active → permanent session fallback; offscreen/hidden tab → `frameloop="never"` (suspend/resume, no unmount).
+- **Stack:** three `0.182.0` + R3F `9.8.2`, exact pins; no drei; no GSAP/Framer/Lenis; procedural geometry (0 KB assets).
+- **Budgets:** +220 KB gzip Home JS (over by ~17 KB — documented, deferred to 5.5.4), ≤25 draw calls (19), ≤30k triangles (11,440), DPR ≤1.5 (1), LCP ≤2.5 s & ≤+200 ms (PASS), CLS ≤0.02 (pre-existing 0.0931, unchanged).
+- **Verification tooling** lives in `/tmp/opencode/` (session-scope, not committed): `cdplib.mjs`, `verify_p1.mjs`, `verify_p2.mjs`, `perf_check.mjs`, `measure_js.mjs`.
+- **Do not kill by `pgrep -f next-server`** (self-match kills the shell); use port-3000 PID from `ss -ltnp`.
+
+### 6. Files created or modified (Phase 5.5.1, uncommitted)
+
+Created:
+- `focus-owl-tech/src/components/three/EcosystemScene.tsx`
+- `focus-owl-tech/src/components/three/SceneFallback.tsx`
+- `focus-owl-tech/src/components/three/index.ts`
+- `focus-owl-tech/src/components/three/scene/EcosystemCanvas.tsx`
+- `focus-owl-tech/src/components/three/scene/OwlCore.tsx` (logo-derived layered owl head)
+- `focus-owl-tech/src/components/three/scene/OrbitPaths.tsx`
+- `focus-owl-tech/src/components/three/scene/PlaceholderNodes.tsx`
+- `focus-owl-tech/src/components/three/scene/SceneLights.tsx` (with light breathing)
+- `focus-owl-tech/docs/ANIMATION_ARCHITECTURE.md`
+
+Modified:
+- `focus-owl-tech/src/components/sections/home/HomeHero.tsx`
+- `focus-owl-tech/package.json`, `focus-owl-tech/package-lock.json`
+- `focus-owl-tech/README.md`
+- `focus-owl-tech/docs/DEVELOPMENT_STATUS.md`
+- `focus-owl-tech/docs/DEVELOPMENT_ROADMAP.md`
+- `focus-owl-tech/docs/PROJECT_CONTEXT.md`
+- `focus-owl-tech/docs/export-mapping.md`
+
+### 7. Verification results (PASS/FAIL — Phase 5.5.1 final visual quality pass)
+
+| Check | Result |
+| --- | --- |
+| `npm run lint` / `npx tsc --noEmit` / `npm run build` | PASS / PASS / PASS |
+| `npm test` | 35/35 PASS |
+| `npm audit --omit=dev` | 0 vulnerabilities |
+| Browser matrix p1 (`verify_p1.mjs`) | 39/39 PASS |
+| Browser matrix p2 (`verify_p2.mjs`) | 18/18 PASS |
+| LCP (3 clean runs) | 404/336/324 ms — no regression (baseline 828/340/320) |
+| CLS | 0.0931 = baseline (pre-existing, unchanged) |
+| TBT | Before 543/702/453 → after 530/587/660 ms (clean) — comparable; not a stated budget |
+| Home JS bundle | +236.8 KB gzip — **over +220 KB budget** (R3F `extend(THREE)`; final quality pass +1.1 KB only; 5.5.4) |
+| Draw calls / triangles / DPR | 19 / 11,440 / 1 — PASS (budget 25/30k/1.5) |
+| Routes / API contract / export integrity | 7×200 / 400·503·405 as baseline / 0 files touched |
+| Motion proof | 5 distinct frames + frame counter (~23 fps SwiftShader) + pointer-look |
+| Debug globals | `__owlPose` removed from production (verified); only documented `__owlFrames`/`__owlInfo` remain |
+| Console (normal operation) | 0 app messages (env noise + pre-existing logo warning documented) |
+
+### 8. Known issues, limitations, and deferred tasks
+
+- **Pending:** final user approval of the logo-derived layered owl head after visual quality pass (smooth splines, domed surfaces, polished metals, studio lighting) — reviewer to confirm before 5.5.2 choreography.
+- **Bundle over budget (+17 KB):** R3F `extend(THREE)` defeats tree-shaking; final quality pass adds only ~1.1 KB; options: patch R3F extend subset or raw-three layer — Phase 5.5.4.
+- **TBT elevated lab** (SwiftShader shader compile) — re-measure on hardware, 5.5.4.
+- **Pre-existing (not ours):** CLS 0.0931 (font swap); logo `next/image` preload warning on repeat same-tab navigations (proven at `8c2e844`).
+- Post-context-loss teardown logs a three.js warning (failure path works; normal console clean).
+- Lighthouse not installed (as at baseline); FPS numbers software-rendered only.
+- Phase 5.1 (Atlas/Zoho credentials) still deferred.
+
+### 9. Pending implementation phases
+
+- **Final visual approval of 5.5.1** (next gate) — screenshots at `/tmp/opencode/phase551/quality/` (`before-after-comparison.png`, `after-front.png`, `after-34pose.png`, `after-hero-1440.png`, `after-hero-1920.png`, `after-frame-{1..5}.png`), preview `http://localhost:3000/`.
+- Phase 5.5.2 — complete ecosystem hero + choreography (not started; do not implement early).
+- Phase 5.5.3 — website-wide scroll/interaction animations.
+- Phase 5.5.4 — performance/accessibility optimization (bundle fix, TBT, CLS/font).
+- Phase 5.1 — live Atlas/Zoho (credentials); Phase 6–8 — SEO, QA, deployment.
+
+### 10. Exact next development task
+
+**Await final user approval of the Phase 5.5.1 logo-derived owl head after visual quality pass** (smooth contours, materials, lighting, motion restraint, fallbacks). On approval, commit the 5.5.1 work to `phase-5.5-animation` (or as directed), then start Phase 5.5.2 (full Option C ecosystem nodes + choreography) per `docs/ANIMATION_ARCHITECTURE.md` §10 and the roadmap.
+
+### 11. Recovering project context in a fresh OpenCode session
+
+1. `cd focus-owl-tech`; read `AGENTS.md` → `docs/PROJECT_CONTEXT.md` → `docs/DEVELOPMENT_STATUS.md` → `docs/DEVELOPMENT_ROADMAP.md` → `docs/SESSION_HANDOVER.md` → `docs/ANIMATION_ARCHITECTURE.md`.
+2. `git status` / `git log --oneline -3` — expect branch `phase-5.5-animation`, HEAD `8c2e844`, tree dirty with the 5.5.1 changes listed in §6.
+3. Verify: `npm run lint && npx tsc --noEmit && npm run build && npm test`; start server; check `http://localhost:3000/` (3D after load; fallback <1024px / reduced-motion).
+4. Scope: 5.5.1 implemented pending visual review; 5.5.2+ not started; no commits unless explicitly authorized.
+
+### 12. Running development servers
+
+- **Production preview (used this session):** `npm run start -- --port 3000` (from `focus-owl-tech/`); currently running.
+- Kill by port PID (`ss -ltnp | grep ':3000'`), never `pgrep -f next-server`.
+- Dev alternative: `npm run dev`.

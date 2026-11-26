@@ -32,6 +32,16 @@ Full route table: `focus-owl-tech/src/lib/site.ts` (`routes`).
 
 *(completed Phase 4.5 — see `DEVELOPMENT_STATUS.md`)*
 
+| Export § | Heading | React component | Notes |
+| --- | --- | --- | --- |
+| §1 | Hero + ecosystem topology (Innovative Products.) | `ProductsHero.tsx` | SVG with `.stream-line` paths, center node, satellite nodes; CTAs → `routes.day2do` / `#upcoming-pipeline`; Family B `max-w-[1280px] xl:max-w-[1440px]` |
+| §2 | Featured Product Showcase — Day2Do (`#featured-day2do`) | `ProductsFlagshipDay2Do.tsx` | Dark navy; local `day2do-logo.jpg`; workspace mockup labeled "Illustrative Product Preview" (post-visual-review; invented dates/metrics not carried over) |
+| §2b | 6 dashboard feature modules | `ProductsDashboardModules.tsx` | `toggleModule` → React `onClick` active-state toggle |
+| §3 | Upcoming Products (`#upcoming-pipeline`) | `ProductsUpcoming.tsx` | BMS + Future Innovations flagged as Concept / Planned and Coming in the Future |
+| §4 | Product Philosophy (`#product-philosophy`) | `ProductsPhilosophy.tsx` | 4 pillars (PRINCIPLE // 01–04) |
+| §5 | Closing CTA (dark navy) | `ProductsClosingCta.tsx` | "Let's Connect" → `/contact`; export `href="#newsletter"` → `/contact` (no newsletter route; labeled "Request Product Updates") |
+| Footer | Family B footer | `Footer.tsx` (`b` config in `site.ts`) | Certifications (SOC2/ISO/GDPR) omitted per approved plan |
+
 ## Day2Do product export → components (`focus_owl_tech_day2do_product/code.html`, 527 lines)
 
 | Export § | Heading | React component | Notes |
@@ -48,15 +58,7 @@ Day2Do visual-review refinements (Phase 4.6, see `DEVELOPMENT_STATUS.md`):
 - Claims neutralized: "Early Adopter Program Open" → "In Development · Early Access Interest"; "Autonomic Sync Active" → "Connected Workspace"; "Enterprise-Grade Zero Trust Architecture" → "Security-Focused Architecture"; "Encrypted at rest, role-based access control, and complete immutable activity histories" → "Role-based access control and audit trails — security design goals"; "Automated Compliance" → "Compliance Checks"; "Predictive Multi-Channel Dispatch" → "Multi-Channel Dispatch"; "immutable audit trails" → "versioned audit records".
 - §5 early adopter form: simulated success removed (honest "Early access registration is not yet available" notice on valid submit; input cleared; no persistence substitute); product inquiry link → `routes.contact` (deferred to Phase 4.7); accessible email labeling/validation preserved for Phase 5 API integration.
 
-| Export § | Heading | React component | Notes |
-| --- | --- | --- | --- |
-| §1 | Hero + ecosystem topology (Innovative Products.) | `ProductsHero.tsx` | SVG with `.stream-line` paths, center node, satellite nodes; CTAs → `routes.day2do` / `#upcoming-pipeline`; Family B `max-w-[1280px] xl:max-w-[1440px]` |
-| §2 | Featured Product Showcase — Day2Do (`#featured-day2do`) | `ProductsFlagshipDay2Do.tsx` | Dark navy; local `day2do-logo.jpg`; workspace mockup labeled "Illustrative Product Preview" (post-visual-review; invented dates/metrics not carried over) |
-| §2b | 6 dashboard feature modules | `ProductsDashboardModules.tsx` | `toggleModule` → React `onClick` active-state toggle |
-| §3 | Upcoming Products (`#upcoming-pipeline`) | `ProductsUpcoming.tsx` | BMS + Future Innovations flagged as Concept / Planned and Coming in the Future |
-| §4 | Product Philosophy (`#product-philosophy`) | `ProductsPhilosophy.tsx` | 4 pillars (PRINCIPLE // 01–04) |
-| §5 | Closing CTA (dark navy) | `ProductsClosingCta.tsx` | "Let's Connect" → `/contact`; export `href="#newsletter"` → `/contact` (no newsletter route; labeled "Request Product Updates") |
-| Footer | Family B footer | `Footer.tsx` (`b` config in `site.ts`) | Certifications (SOC2/ISO/GDPR) omitted per approved plan |
+## Contact export → components (`focus_owl_tech_contact_us/code.html`)
 
 | Export § | Heading | React component | Notes |
 | --- | --- | --- | --- |

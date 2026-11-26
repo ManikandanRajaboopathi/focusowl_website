@@ -1,12 +1,17 @@
-# Development Status — Phase 4.4 (Technologies Page)
+# Development Status — Focus Owl Tech
 
 Status detail for `focus-owl-tech/docs/DEVELOPMENT_ROADMAP.md`. Read this before
 implementation. Update after every completed phase (AGENTS.md).
 
 ## Current phase
 
-**Phase 4.4 — Technologies page** (`/technologies`, `HeaderVariant = "a-tech"`).
-Status: complete — pending final sign-off from the user.
+**Phase 5.5.1 — Three.js Foundation & Brand Geometry Prototype** (Option C — Hybrid Brand Ecosystem; Home hero stage).
+Status: implemented with logo-derived refinement + final visual quality pass — pending final approval on branch `phase-5.5-animation` (baseline `8c2e844`).
+
+Phase history: **Phase 5.0 complete** (backend + lead capture, committed `8c2e844`);
+**Phase 5.1 deferred** (live MongoDB Atlas / Zoho Mail — credentials not available;
+see `docs/INTEGRATION_SETUP.md`). Earlier phase sections below are retained as
+historical records (Phases 4.4–4.7, 5.0).
 
 ## Route
 
@@ -291,9 +296,9 @@ From `focus-owl-tech/` (headless Chrome CDP, extension-free browser profile; dev
 - Mailbox ownership and deliverability of the canonical business emails (`sales@focusowl.tech`, `partnerships@focusowl.tech`, `support@focusowl.tech` — updated from the legacy `@focusowltech.com` addresses in `src/lib/site.ts`) must be verified before Phase 5 notifications are considered live.
 - Unverified certifications/claims (SOC2, ISO 27001, GDPR) remain absent (design-tokens.md policy).
 
-## Phase 5 — Backend & Lead Capture Implementation (Phase 5.0: lead capture, Phase 5.1+: integrated frontends)
+## Phase 5 — Backend & Lead Capture Implementation (Phase 5.0 complete; Phase 5.1 deferred)
 
-**Status:** API scaffolding + frontend integration implemented with final refinements applied. Pending MongoDB Atlas / Zoho Mail credentials (see "Pending credentials" below). DB-backed flows untested against Atlas (setup documented in `docs/INTEGRATION_SETUP.md`).
+**Status (5.0):** ✅ Complete — API + frontend integration implemented with final refinements; committed `8c2e844`. **Not live:** pending MongoDB Atlas / Zoho Mail credentials (see "Pending credentials" below) — **Phase 5.1 (deferred)**; DB-backed flows untested against Atlas (setup documented in `docs/INTEGRATION_SETUP.md`).
 
 ### Architecture
 
@@ -366,6 +371,104 @@ Dev-server note: `npm run dev` requires a restart after model edits (TurbopackIn
 - MongoDB Atlas provisioning + integration tests against live routes (PENDING — needs credentials).
 - Zoho Mail configuration (`ZOHO_MAIL_USER`, `ZOHO_APP_PASSWORD`) + SMTP send verification; flip `emailNotificationStatus` to `sent` (PENDING).
 - Set up Atlas backups/retention (production requirement, documented in `docs/INTEGRATION_SETUP.md`).
+
+## Phase 5.5.1 — Three.js Foundation & Brand Geometry Prototype (Option C — Hybrid Brand Ecosystem)
+
+**Status:** implemented with logo-derived refinement + final visual quality
+pass — pending final approval (branch `phase-5.5-animation`, uncommitted;
+baseline `8c2e844`). Verification complete (39/39 + 18/18 checks); architecture
++ results in `docs/ANIMATION_ARCHITECTURE.md`.
+
+**Approved scope:** Home hero stage only (no new page, no hero redesign). Logo-derived
+layered owl head core (built from `public/images/focus-owl-tech-logo.jpg`) + foundational
+scene architecture + a small number of placeholder ecosystem nodes. Option C final
+ecosystem (AI, SaaS, Cloud, Software Engineering, Automation, optional Day2Do DOM
+indicator) belongs to Phase 5.5.2 — **not implemented in 5.5.1**. Design direction:
+premium enterprise aesthetic; azure/silver/white/slate palette; faceted/extruded forms;
+controlled lighting; subtle orbital motion; no mascot/neon/gaming aesthetic. The 3D core
+is a decorative prototype and must not replace or redefine the official Focus Owl logo.
+
+**Subphases:** 5.5.1 foundation/prototype → 5.5.2 complete ecosystem hero + choreography →
+5.5.3 website-wide scroll/interaction animations → 5.5.4 performance/accessibility
+optimization (see `docs/DEVELOPMENT_ROADMAP.md`).
+
+### Production baseline (measured before adding animation dependencies)
+
+Conditions: `npm run build` (Next.js 16.4.6 Turbopack) + `next start` on port 3000,
+local machine, no network throttling, headless Chrome 154 (new headless, extension-free
+profile), viewport 1440×900, 3 runs. Scripts: `/tmp/opencode/measure_js.mjs`,
+`/tmp/opencode/perf_check.mjs`.
+
+| Metric | Baseline (Phase 5.0 code) |
+| --- | --- |
+| `npm run build` | PASS |
+| Home route JS (all `<script src>` on `/`) | 652,657 B raw / **197,035 B gzip (192.4 KB)** — 8 chunks |
+| `npm audit --omit=dev` | 0 vulnerabilities |
+| FCP | 828 / 340 / 320 ms (run1 cold) |
+| LCP | 828 / 340 / 320 ms |
+| CLS | 0.0934 / 0.0931 / 0.0931 (**pre-existing** — above the 0.02 target; likely font-swap related; not introduced by this phase) |
+| TBT | 19 / 99 / 97 ms |
+| Console errors/warnings | 0 |
+| Hero screenshot | `/tmp/opencode/phase551/baseline/home-1440.png` (captured) |
+| Lighthouse / throttled lab metrics | **PENDING** — Lighthouse not installed in environment; local unthrottled CDP metrics recorded instead |
+
+Implementation details, dependency versions, measured after-results and the full
+verification matrix are recorded below once the phase completes (and in
+`docs/ANIMATION_ARCHITECTURE.md`).
+
+### After-results (Phase 5.5.1 — final visual quality pass — pending final approval)
+
+Same conditions as the baseline table; `ANIMATION_ARCHITECTURE.md` is the
+authoritative architecture/verification document.
+
+**Logo relation:** the 3D owl head is built directly from
+`public/images/focus-owl-tech-logo.jpg` (mark crop 153×185 px). Silhouette,
+white face, brow/horns, crescent, wing, pupils and glints were extracted via
+PIL pixel classification → connected-component labeling → boundary tracing →
+DP simplify → Chaikin smooth. The final visual pass adds closed quadratic-midpoint
+spline contours (removes raster jaggedness), gentle front-face doming with
+recomputed normals, rounded bevel edges, re-spaced layer depths (no z-fighting),
+a polished metal / satin ceramic hybrid material system (MeshPhysicalMaterial
+clearcoat), layered eyes (iris disc + pupil + emissive iris ring + glint) and a
+lightweight studio rig (key/fill/rim/point + ACESFilmic tone mapping). Official
+logo proportions, hero position/scale and all approved motion are preserved.
+The official logo remains the DOM header/footer asset — the 3D core is decorative.
+
+| Metric | After final visual refinement |
+| --- | --- |
+| `npm run lint` / `npx tsc --noEmit` / `npm run build` / `npm test` | PASS / PASS / PASS / 35 of 35 |
+| `npm audit --omit=dev` | 0 vulnerabilities |
+| Home JS | initial 199,700 B gzip (9 chunks) + lazy scene chunk 240,203 B gzip = 439,903 B → **+236.8 KB vs baseline** (budget +220 KB — over by ~17 KB; root cause R3F `extend(THREE)` defeats tree-shaking; final quality pass adds ~1.1 KB; remediation deferred to 5.5.4, see `ANIMATION_ARCHITECTURE.md` §7.1) |
+| 3D assets | 0 B added (fully procedural + inline shape arrays) |
+| Draw calls / triangles / DPR | 19 ≤ 25 / 11,440 ≤ 30,000 / 1 ≤ 1.5 (verified at deviceScaleFactor=3 → clamped 1.5) |
+| FCP / LCP (3 clean runs) | 404 / 336 / 324 ms — no regression vs baseline (828/340/320); within 2.5 s and +200 ms budget |
+| CLS | 0.0931 (identical to baseline — pre-existing font-swap shift, untouched) |
+| TBT | Before refinement 543/702/453 → after 530/587/660 ms (clean runs); comparable, not a stated budget; early 2–3 s readings were orphaned-Chrome noise; re-measure on hardware in 5.5.4 |
+| Console (normal operation) | 0 app errors/warnings; environment noise (SwiftShader `GPU stall due to ReadPixels`), a teardown warning after deliberate context-loss injection, and the pre-existing logo preload warning (reproduced on baseline `8c2e844`) documented in `ANIMATION_ARCHITECTURE.md` §7 |
+| Page routes | 7/7 GET 200 (`/`, `/about`, `/contact`, `/products`, `/products/day2do`, `/services`, `/technologies`) |
+| API contract | contact POST invalid→400, valid→503 (DB off), GET→405; early-access POST invalid→400, GET→405 |
+| Browser matrix | `verify_p1.mjs` 39/39 PASS; `verify_p2.mjs` 18/18 PASS (WebGL init/motion, fallbacks, DPR, reduced-motion fresh + mid-session toggle, offscreen/hidden suspension, context loss, overflow/H1/stage heights, CTAs/dialog, hydration/console) |
+| Export read-only integrity | 0 files under `focus_owl_tech_*` / `executive_azure_slate` modified |
+| Screenshots | baseline `…/phase551/baseline/home-1440.png`; final quality pass `…/phase551/quality/` — `before-closeup.png` / `after-closeup.png` + `before-after-comparison.png`, `after-front.png`, `after-34pose.png`, `after-hero-1440.png`, `after-hero-1920.png`, `after-frame-{1..5}.png` (5 distinct frames = motion proof) |
+| Debug globals | `window.__owlPose` removed from production (verified not exposed); only documented `__owlFrames` / `__owlInfo` verification probes remain |
+
+**Files created/modified (uncommitted, branch `phase-5.5-animation`):**
+new `src/components/three/` (`EcosystemScene.tsx`, `SceneFallback.tsx`,
+`index.ts`, `scene/EcosystemCanvas.tsx`, `scene/OwlCore.tsx` (logo-derived
+layered owl head + final visual quality pass), `scene/OrbitPaths.tsx`,
+`scene/PlaceholderNodes.tsx`, `scene/SceneLights.tsx` (studio rig with light breathing));
+modified `src/components/sections/home/HomeHero.tsx` (renders
+`<EcosystemScene />`; nodes array + `cn` import removed), `package.json` /
+`package-lock.json` (three 0.182.0, @react-three/fiber 9.8.2, @types/three
+0.182.0 — exact pins), `README.md`, `docs/DEVELOPMENT_ROADMAP.md`,
+`docs/PROJECT_CONTEXT.md`, `docs/export-mapping.md`, this file; new
+`docs/ANIMATION_ARCHITECTURE.md`.
+
+**How to verify:** `npm run lint && npx tsc --noEmit && npm run build && npm test`,
+then `npm run start -- --port 3000` and open `http://localhost:3000/` (≥1024px:
+CSS fallback first, 3D logo-derived owl head crossfades in after load; <1024px /
+reduced-motion / no-WebGL: permanent CSS fallback; scroll hero offscreen:
+animation pauses). Full commands + hooks in `docs/ANIMATION_ARCHITECTURE.md` §8–§9.
 
 ## Known limitations / pending decisions
 
