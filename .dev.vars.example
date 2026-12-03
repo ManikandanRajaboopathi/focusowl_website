@@ -1,0 +1,11 @@
+# Copy to .dev.vars for local wrangler preview (gitignored).
+# Prefer Next.js .env / .env.local for `next dev` (see OpenNext env-vars docs).
+NEXTJS_ENV=development
+
+# Optional local overrides for preview smoke tests (never commit real secrets):
+# MONGODB_URI=
+# ZOHO_MAIL_USER=
+# ZOHO_APP_PASSWORD=
+# ZOHO_SMTP_HOST=smtp.zoho.com
+# CONTACT_TO_EMAIL=sales@focusowl.tech
+# NEXT_PUBLIC_SITE_URL=https://focusowltech.com

@@ -1,15 +1,16 @@
 "use client";
 
 import { Canvas, useFrame } from "@react-three/fiber";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { OwlCore } from "./OwlCore";
 import { OrbitPaths } from "./OrbitPaths";
 import { PlaceholderNodes } from "./PlaceholderNodes";
 import { SceneLights } from "./SceneLights";
+import { setupStudioEnv } from "./StudioEnv";
 
 /**
- * R3F canvas for the Home hero brand-geometry prototype (Phase 5.5.1).
+ * R3F canvas for the Home hero brand sculpture (Phase 5.5.2a).
  * Client-only (loaded via `next/dynamic` with `ssr: false` from
  * `EcosystemScene`). Decorative: the canvas is `aria-hidden` and
  * `pointer-events-none` in the DOM layer above it.
@@ -58,6 +59,9 @@ export default function EcosystemCanvas({
   onContextLost,
 }: EcosystemCanvasProps) {
   const readyRef = useRef(false);
+  const envCleanupRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => () => envCleanupRef.current?.(), []);
 
   return (
     <Canvas
@@ -70,11 +74,12 @@ export default function EcosystemCanvas({
         powerPreference: "high-performance",
       }}
       camera={{ position: [0, 0, 5.4], fov: 40, near: 0.1, far: 40 }}
-      onCreated={({ gl }) => {
+      onCreated={({ gl, scene }) => {
         gl.setClearAlpha(0);
         gl.toneMapping = THREE.ACESFilmicToneMapping;
         gl.toneMappingExposure = 1.15;
         gl.outputColorSpace = THREE.SRGBColorSpace;
+        envCleanupRef.current = setupStudioEnv(gl, scene);
         if (!readyRef.current) {
           readyRef.current = true;
           requestAnimationFrame(() => requestAnimationFrame(() => onReady()));

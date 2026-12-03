@@ -1,13 +1,19 @@
 # Animation Architecture — Three.js on Focus Owl Tech
 
-**Status:** Phase 5.5.1 implemented with logo-derived brand geometry refinement,
-pending visual review (branch `phase-5.5-animation`, uncommitted; baseline `8c2e844`).
-Phases 5.5.2–5.5.4 not started.
+**Status:** Phase 5.5.1 committed as `6847915` on branch `phase-5.5-animation`.
+Phase 5.5.2a (Premium Owl Sculpture) implemented — volumetric procedural owl
+replaces the 5.5.1 layered relief — pending visual review on branch
+`phase-5.5.2-premium-owl` (uncommitted; baseline `6847915`). Phases 5.5.2b–5.5.4
+not started.
 
-**Scope of 5.5.1:** Home hero stage only (`src/components/sections/home/HomeHero.tsx`,
-stage `#ecosystem-stage`). Logo-derived layered owl head core + foundational scene
-architecture + 3 placeholder ecosystem nodes. The final Option C ecosystem
-(AI, SaaS, Cloud, Software Engineering, Automation, choreography) belongs to Phase 5.5.2.
+**Scope of 5.5.2a:** Home hero stage only (`src/components/sections/home/HomeHero.tsx`,
+stage `#ecosystem-stage`). Replace the owl core geometry only; hero layout,
+ecosystem node cards, orbit rings, SVG streams, capability gates and fallbacks
+unchanged. The full Option C ecosystem expansion (real 3D nodes, choreography,
+Day2Do DOM indicator) belongs to Phase 5.5.2b.
+
+**Scope of 5.5.1 (historical):** logo-derived layered owl head core +
+foundational scene architecture + 3 placeholder ecosystem nodes.
 
 ## 1. Stack
 
@@ -31,13 +37,14 @@ HomeHero (client)
       │                         (fades core+rings when scene active; keeps glow,
       │                          SVG streams, 4 node cards visible)
       └─ CanvasLayer            (unmount resets sceneActive)
-         └─ EcosystemCanvas     next/dynamic, ssr:false  scene/EcosystemCanvas.tsx
-            └─ <Canvas>         R3F: dpr [1,1.5], frameloop always|never, alpha
-               ├─ SceneLights   scene/SceneLights.tsx
-               ├─ OrbitPaths    scene/OrbitPaths.tsx   (2 static torus rings)
-               ├─ OwlCore       scene/OwlCore.tsx      (icosahedron shell + eye)
-               ├─ PlaceholderNodes scene/PlaceholderNodes.tsx (3 octahedra)
-               └─ FrameProbe    (per-frame counters + context-loss detection)
+          └─ EcosystemCanvas     next/dynamic, ssr:false  scene/EcosystemCanvas.tsx
+             └─ <Canvas>         R3F: dpr [1,1.5], frameloop always|never, alpha
+                ├─ SceneLights   scene/SceneLights.tsx
+                ├─ StudioEnv     scene/StudioEnv.tsx     (procedural PMREM env, onCreated)
+                ├─ OrbitPaths    scene/OrbitPaths.tsx   (2 static torus rings)
+                ├─ OwlCore       scene/OwlCore.tsx      (volumetric sculpture + eyes)
+                ├─ PlaceholderNodes scene/PlaceholderNodes.tsx (3 octahedra)
+                └─ FrameProbe    (per-frame counters + context-loss detection)
 ```
 
 **DOM/3D layering (z-order inside the stage):** CSS glow/streams/node cards stay
@@ -73,6 +80,10 @@ loss occurs while frames still run — `FrameProbe` checks
 `gl.getContext().isContextLost()` each frame, which cannot misfire on teardown.
 
 ## 4. Scene content (logo-derived refinement — final visual quality pass)
+
+> **Superseded by Phase 5.5.2a (§11):** the layered relief below is the 5.5.1
+> record (committed `6847915`). The hero now renders the volumetric sculpture
+> described in §11; this section is retained as architecture history.
 
 The rejected icosahedron prototype was replaced with a layered relief built
 directly from `public/images/focus-owl-tech-logo.jpg` (mark crop 153×185 px).
@@ -149,6 +160,8 @@ Other: `npm run build` PASS, lint PASS, `tsc --noEmit` PASS, `npm test` 35/35,
 (contact invalid→400 / valid→503 / GET→405; early-access invalid→400 / GET→405),
 export directories unmodified (0 files newer than phase start).
 
+Phase 5.5.2a budgets (triangles/draw calls/gzip/LCP deltas) — see §11.
+
 ## 6. Verification matrix (5.5.1)
 
 Scripts in `/tmp/opencode/` (session tooling, not part of the repo):
@@ -222,11 +235,17 @@ final quality pass in `/tmp/opencode/phase551/quality/`:
 | --- | --- |
 | `window.__owlFrames` | frame-loop counter (motion/suspension checks) |
 | `window.__owlInfo` | `{calls, triangles, dpr}` from `gl.info` |
+| `window.__owlPose(yawDeg, pitchDeg)` | 5.5.2a screenshot pose — **only when `?owlshot=1`** |
+| `window.__owlBlink()` | 5.5.2a manual blink trigger — **only when `?owlshot=1`** |
+| `?owlnoenv=1` | skip StudioEnv PMREM (A/B capture) |
 | `[data-scene-state]` | `"canvas" \| "fallback" \| "failed"` |
 | `[data-core-card]` | fallback core wrapper (opacity assertions) |
 
-`window.__owlPose` was a temporary screenshot aid and is intentionally absent
-from production builds (confirmed via CDP check in §6).
+`window.__owlPose` was a temporary screenshot aid in 5.5.1 and was removed from
+production; 5.5.2a re-adds it together with `__owlBlink` **URL-gated** on
+`?owlshot=1` (shot mode also freezes gaze and disables autonomous blink for
+deterministic captures). Verified inert without the param: on a normal load
+`typeof window.__owlPose === "undefined"`.
 
 ## 9. How to verify
 
@@ -244,8 +263,111 @@ reduced-motion → fallback; scroll hero offscreen → animation pauses.
 
 ## 10. Phase boundaries
 
-- **5.5.1 done (this doc):** foundation, logo-derived layered owl head core,
-  placeholder nodes, gates/fallbacks, budgets + verification. **Not done:**
+- **5.5.1 done (committed `6847915` on `phase-5.5-animation`):** foundation,
+  logo-derived layered owl head core, placeholder nodes, gates/fallbacks,
+  budgets + verification.
+- **5.5.2a done (this doc §11, pending visual review):** volumetric premium owl
+  sculpture, eyes/gaze/blink, StudioEnv PMREM, shot-mode harness. **Not done:**
   final ecosystem nodes, choreography, scroll animations, Day2Do DOM indicator
-  (5.5.2+).
-- Do not redesign the approved hero; 5.5.2 builds on this architecture.
+  (5.5.2b+).
+- Do not redesign the approved hero; 5.5.2b builds on this architecture.
+
+## 11. Phase 5.5.2a — Premium Owl Sculpture (current)
+
+**Goal:** replace the 5.5.1 flat layered-plate relief with a true volumetric,
+smooth, premium procedural sculpture — unified body/head depth, smooth contours,
+metallic navy/azure + white ceramic face, layered expressive eyes with gaze and
+a subtle synchronized corporate blink — while preserving the hero layout,
+ecosystem node cards, orbit rings, capability gates, fallbacks and all budgets.
+Approach A+ (fully procedural) approved; no Blender/GLB assets; no new
+dependencies; Stitch exports untouched. Branch `phase-5.5.2-premium-owl`,
+baseline `6847915`, uncommitted.
+
+**Files:** new `src/components/three/scene/StudioEnv.tsx`; rewritten
+`src/components/three/scene/OwlCore.tsx`; `src/components/three/scene/EcosystemCanvas.tsx`
+(env wiring in `onCreated` + dispose ref). `SceneLights`, `OrbitPaths`,
+`PlaceholderNodes`, `EcosystemScene`, `SceneFallback`, `HomeHero` unchanged.
+
+### 11.1 Geometry — closed shell on a uniform mark-px grid
+
+- Logo mark space (153×185 px crop) sampled on a uniform grid,
+  `GRID_H_PX = 2.15` px. A vertex is active if inside the contour polygon or
+  outside within `0.35·H` (outside vertices are projected onto the contour);
+  a cell is kept only when all 4 corners are active — the grid is clipped to
+  the silhouette so the interior contains no staircase edges.
+- **Front surface** = zone-based height field: base dome + region lifts
+  (white face, brow, crescent, wing/wingtip, belly, beak, ear-tuft accents)
+  and recesses (eye sockets), with rim taper and edge falloff.
+  **Back surface** = mirrored shallow dome. **Side wall** = quads swept along
+  the directed-edge boundary loop → one watertight mesh with real depth —
+  no plates, no inter-layer gaps, no z-fighting.
+- **Contour snap post-pass:** after the boundary loop is built, every boundary
+  vertex is projected onto the logo contour polyline (front position, mirrored
+  back twin, UVs and edge flags updated together). This removed the residual
+  ~1·H (≈3 px at closeup) staircase caused by boundary edges joining
+  on-contour vertices to interior grid vertices; the silhouette now shows only
+  normal 1–2 px antialias stepping (verified on native-resolution crops).
+- Vertex normals recomputed from the shell; `GRID_H_PX` tuned for budget
+  (2.1 → 2.15: 22,332 → 21,612 triangles, inside the 22,000 target).
+
+### 11.2 Surface treatment (Canvas2D textures, 0 KB image assets)
+
+- `paintAlbedo()` / `paintOrm()` / `paintEyeTexture()` rasterize the logo
+  regions (polished navy body, satin white ceramic face, premium azure wing,
+  brow/crescent/beak, sockets) into 1024×~1238 textures in mark space — smooth,
+  anti-aliased color boundaries without raster-derived geometry jaggedness.
+- Materials: `MeshPhysicalMaterial` (clearcoat metal navy/azure, satin ceramic
+  white), roughness/metalness driven by the ORM map; ACESFilmic tone mapping
+  and the 5.5.1 studio light rig preserved.
+
+### 11.3 Eyes — gaze + corporate blink
+
+- Per eye: textured globe (iris, pupil, glints) + upper/lower lid shells in
+  face ceramic white (lid radii 1.06× / 1.035× the globe to avoid z-fighting).
+- Gaze: damped follow of the pointer-look target, both eyes synchronized.
+- Blink: upper lid −0.7 → +0.7 rad, lower +0.17 → −0.87 rad, easeInOutCubic,
+  0.42 s (close 40% / hold 12% / open 48%), autonomous interval 4–7.5 s.
+
+### 11.4 StudioEnv — procedural PMREM environment
+
+`setupStudioEnv(gl, scene)` builds a procedural equirect gradient with softbox
+bands and converts it once via `PMREMGenerator.fromEquirectangular` in Canvas
+`onCreated`; the dispose function is stored in a ref (plain function called
+from `onCreated`, not a hook — satisfies `react-hooks/immutability`). Gives the
+metallic navy/azure authentic specular response. `?owlnoenv=1` skips it for
+A/B captures. No HDR files, no loaders.
+
+### 11.5 Budgets vs measured
+
+| Budget | Measured | Verdict |
+| --- | --- | --- |
+| Draw calls ≤ 24 target / 25 max | 12 | PASS |
+| Triangles ≤ 22,000 target / 30,000 max | 21,612 | PASS |
+| DPR ≤ 1.5 | 1 at deviceScaleFactor 1 | PASS |
+| Scene chunk gzip ≤ +5 KB vs 5.5.1 (240,203 B) | 242,929 B → **+2,726 B** | PASS |
+| LCP regression ≤ +200 ms | warm A/B 476 ms (env on) vs 428 ms (env off) → +48 ms | PASS |
+| Reduced motion → canvas fully disabled | `state=fallback`, `canvas=false` | PASS |
+| Mobile <1024px fallback | `state=fallback`, core opacity 1, overflow 0 px | PASS |
+| New dependencies | none | PASS |
+| Backend API contracts unchanged | contact/early-access GET→405, invalid POST→400 (as baseline) | PASS |
+
+### 11.6 Verification matrix (5.5.2a)
+
+| Area | Result |
+| --- | --- |
+| `npm run lint` / `npx tsc --noEmit` / `npm run build` / `npm test` | PASS / PASS / PASS / 35 of 35 |
+| 7 page routes (CDP, title + H1 + console) | 7×200, 0 console/page errors |
+| Scene stats (`window.__owlInfo`) | calls 12, triangles 21,612, dpr 1 |
+| Silhouette smoothness (native-res crops of front/closeup) | PASS — only 1–2 px AA steps |
+| Views captured: front, 3/4, side, closeup (dsf 2), hero 1440/1920 | PASS |
+| Blink (`__owlBlink()` + 6-frame sequence) | PASS — lids close/reopen, no artifacts |
+| PMREM A/B (`env-on.png` vs `env-off.png`) | PASS — specular response present only with env |
+| Reduced-motion emulation | PASS — no canvas, fallback state |
+| Mobile 390×844 | PASS — fallback, core opacity 1, 0 px overflow |
+| Harness gating (normal load) | PASS — `__owlPose`/`__owlBlink` absent without `?owlshot=1` |
+| Export read-only integrity | PASS — 0 files under `focus_owl_tech_*` / `executive_azure_slate` touched |
+
+**Evidence:** `phase-5.5.2a-evidence/` (workspace root): `before/` (5.5.1
+captures), `after/` (`front`, `34pose`, `side`, `closeup`, `hero-1440`,
+`hero-1920`, `blink-1`…`blink-6`, `mobile-fallback`), `perf/` (`env-on`,
+`env-off`, LCP/FPS/heap records).

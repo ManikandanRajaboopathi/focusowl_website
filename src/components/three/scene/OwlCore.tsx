@@ -5,13 +5,23 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 
 /**
- * Logo-derived brand geometry for the Home hero (Phase 5.5.1 final refinement).
+ * Premium volumetric owl sculpture (Phase 5.5.2a).
  *
- * Rebuilds the Focus Owl mark as a layered relief with smooth curved contours,
- * gently domed surfaces and a polished metal / satin ceramic hybrid finish.
- * Geometry is derived from the official mark — proportions are preserved.
+ * Replaces the Phase 5.5.1 layered relief with a single closed shell:
+ * a uniform interior grid clipped to the logo silhouette (near-boundary
+ * vertices projected onto the smooth spline contour), lofted between a
+ * sculpted front height-field and a shallow-domed back, stitched by a
+ * shared boundary wall. Soft zone lifts (face disk, brow, wing, belly,
+ * beak, eye sockets, ear tufts) give the volume its anatomy without any
+ * plate seams. Colour / metalness / roughness come from runtime Canvas2D
+ * maps painted in logo pixel space; eyes are embedded globes with painted
+ * irises, pointer gaze and corporate-style synchronized blinks.
  *
  * Decorative only — must not replace or redefine the official logo asset.
+ *
+ * Screenshot harness (URL-gated by `?owlshot=1`, inert otherwise):
+ *   window.__owlPose(yawDeg, pitchDeg) — lock pose instantly
+ *   window.__owlBlink()                — trigger one blink
  */
 
 // ─── Logo shape polygons (px space, 153×185 mark crop) ───────────────────────
@@ -92,32 +102,10 @@ const WING_TIP: readonly Pt[] = [
   [116.31, 158.19], [126.0, 156.38],
 ];
 
-const PUPIL_R: readonly Pt[] = [
-  [114.0, 51.25], [115.75, 54.0], [115.75, 62.0], [111.25, 67.5], [107.0, 69.0],
-  [101.0, 68.75], [95.5, 64.25], [94.0, 59.75], [96.75, 56.5], [98.5, 56.0],
-  [100.75, 58.0], [103.0, 57.75], [104.0, 56.25], [103.0, 52.5], [109.75, 49.0],
-  [112.0, 49.25],
-];
-
-const PUPIL_L: readonly Pt[] = [
-  [47.0, 49.25], [49.25, 49.0], [56.0, 52.5], [55.0, 56.25], [56.0, 57.75],
-  [58.25, 58.0], [60.5, 56.0], [62.25, 56.5], [65.0, 59.75], [63.5, 64.25],
-  [58.0, 68.75], [52.0, 69.0], [47.75, 67.5], [43.25, 62.0], [43.25, 54.0],
-  [45.0, 51.25],
-];
-
-const GLINT_R: readonly Pt[] = [
-  [109.25, 55.0], [110.0, 54.25], [113.0, 54.0], [114.0, 54.75],
-  [113.75, 57.0], [112.25, 58.0], [110.0, 57.75], [109.0, 56.5],
-];
-
-const GLINT_L: readonly Pt[] = [
-  [50.0, 56.5], [49.0, 57.75], [46.75, 58.0], [45.25, 57.0],
-  [45.0, 54.75], [46.0, 54.0], [49.0, 54.25], [49.75, 55.0],
-];
-
 // ─── Coordinate transform ─────────────────────────────────────────────────────
 // Mark crop is 153×185 px; center at (76.5, 92.5); scale S units/px.
+const MARK_W = 153;
+const MARK_H = 185;
 const S = 0.0095;
 const CX = 76.5;
 const CY = 92.5;
@@ -126,359 +114,809 @@ function toWorld(px: number, py: number): [number, number] {
   return [(px - CX) * S, (CY - py) * S];
 }
 
-// ─── Shape → smooth closed THREE.Shape ────────────────────────────────────────
-// Quadratic-midpoint spline: removes raster steps while preserving contour.
-function ptsToShape(pts: readonly Pt[]): THREE.Shape {
-  let area = 0;
-  for (let i = 0; i < pts.length; i++) {
-    const [x1, y1] = pts[i];
-    const [x2, y2] = pts[(i + 1) % pts.length];
-    area += x1 * y2 - x2 * y1;
-  }
-  const ordered = area < 0 ? [...pts].reverse() : pts;
-  const wp = ordered.map(([px, py]) => toWorld(px, py));
-  const n = wp.length;
-  const mid = (a: [number, number], b: [number, number]): [number, number] => [
-    (a[0] + b[0]) / 2,
-    (a[1] + b[1]) / 2,
-  ];
-  const shape = new THREE.Shape();
-  const start = mid(wp[n - 1], wp[0]);
-  shape.moveTo(start[0], start[1]);
-  for (let i = 0; i < n; i++) {
-    const cur = wp[i];
-    const m = mid(cur, wp[(i + 1) % n]);
-    shape.quadraticCurveTo(cur[0], cur[1], m[0], m[1]);
-  }
-  shape.closePath();
-  return shape;
+// ─── Math helpers ─────────────────────────────────────────────────────────────
+function smooth01(t: number): number {
+  if (t <= 0) return 0;
+  if (t >= 1) return 1;
+  return t * t * (3 - 2 * t);
 }
 
-// ─── Gentle convex doming of front faces ──────────────────────────────────────
-function applyDome(
-  geo: THREE.ExtrudeGeometry,
-  bevelThickness: number,
-  dome: number,
-): THREE.ExtrudeGeometry {
-  if (dome <= 0) return geo;
-  const pos = geo.getAttribute("position") as THREE.BufferAttribute;
-  geo.computeBoundingBox();
-  const maxZ = geo.boundingBox?.max.z ?? 0;
-  let cx = 0;
-  let cy = 0;
-  for (let i = 0; i < pos.count; i++) {
-    cx += pos.getX(i);
-    cy += pos.getY(i);
+/** Quadratic-midpoint spline (same construction as the 5.5.1 extrude shape). */
+function sampleSpline(pts: readonly Pt[], subdiv: number): Pt[] {
+  const n = pts.length;
+  const mid = (a: Pt, b: Pt): Pt => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  const start = mid(pts[n - 1], pts[0]);
+  const out: Pt[] = [];
+  for (let i = 0; i < n; i++) {
+    const p0 = i === 0 ? start : mid(pts[i - 1], pts[i]);
+    const p1 = pts[i];
+    const p2 = mid(pts[i], pts[(i + 1) % n]);
+    for (let s = 0; s < subdiv; s++) {
+      const t = s / subdiv;
+      const u = 1 - t;
+      out.push([
+        u * u * p0[0] + 2 * u * t * p1[0] + t * t * p2[0],
+        u * u * p0[1] + 2 * u * t * p1[1] + t * t * p2[1],
+      ]);
+    }
   }
-  cx /= pos.count;
-  cy /= pos.count;
-  let maxR = 1e-6;
-  for (let i = 0; i < pos.count; i++) {
-    const r = Math.hypot(pos.getX(i) - cx, pos.getY(i) - cy);
-    if (r > maxR) maxR = r;
+  return out;
+}
+
+/** Signed distance to a closed polyline: positive inside, negative outside. */
+function insideAndDist(poly: readonly Pt[], x: number, y: number): number {
+  let inside = false;
+  let best = Infinity;
+  const n = poly.length;
+  for (let i = 0, j = n - 1; i < n; j = i++) {
+    const xi = poly[i][0];
+    const yi = poly[i][1];
+    const xj = poly[j][0];
+    const yj = poly[j][1];
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) {
+      inside = !inside;
+    }
+    const dx = xj - xi;
+    const dy = yj - yi;
+    const len2 = dx * dx + dy * dy || 1e-12;
+    let t = ((x - xi) * dx + (y - yi) * dy) / len2;
+    t = t < 0 ? 0 : t > 1 ? 1 : t;
+    const ex = x - (xi + t * dx);
+    const ey = y - (yi + t * dy);
+    const d2 = ex * ex + ey * ey;
+    if (d2 < best) best = d2;
   }
-  const band = Math.max(bevelThickness * 1.5, 1e-4);
-  for (let i = 0; i < pos.count; i++) {
-    const z = pos.getZ(i);
-    if (z < maxZ - band) continue;
-    const r = Math.hypot(pos.getX(i) - cx, pos.getY(i) - cy) / maxR;
-    const radial = Math.max(0, 1 - r * r);
-    const depth = Math.min(1, Math.max(0, (z - (maxZ - band)) / band));
-    pos.setZ(i, z + dome * radial * (0.35 + 0.65 * depth));
+  const d = Math.sqrt(best);
+  return inside ? d : -d;
+}
+
+/** Nearest point on a closed polyline (for boundary projection). */
+function nearestOnPoly(poly: readonly Pt[], x: number, y: number): Pt {
+  let best = Infinity;
+  let bx = x;
+  let by = y;
+  const n = poly.length;
+  for (let i = 0, j = n - 1; i < n; j = i++) {
+    const xi = poly[i][0];
+    const yi = poly[i][1];
+    const xj = poly[j][0];
+    const yj = poly[j][1];
+    const dx = xj - xi;
+    const dy = yj - yi;
+    const len2 = dx * dx + dy * dy || 1e-12;
+    let t = ((x - xi) * dx + (y - yi) * dy) / len2;
+    t = t < 0 ? 0 : t > 1 ? 1 : t;
+    const px = xi + t * dx;
+    const py = yi + t * dy;
+    const d2 = (x - px) * (x - px) + (y - py) * (y - py);
+    if (d2 < best) {
+      best = d2;
+      bx = px;
+      by = py;
+    }
   }
-  pos.needsUpdate = true;
+  return [bx, by];
+}
+
+function ellipsePts(cx: number, cy: number, rx: number, ry: number, n = 36): Pt[] {
+  const pts: Pt[] = [];
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2;
+    pts.push([cx + Math.cos(a) * rx, cy + Math.sin(a) * ry]);
+  }
+  return pts;
+}
+
+// ─── Smoothed polylines (shared by geometry + texture painting) ──────────────
+const CONTOUR = sampleSpline(SILHOUETTE, 8);
+const FACE_PTS = sampleSpline(WHITE_FACE, 6);
+const BROW_PTS = sampleSpline(BROW_HORNS, 6);
+const CRESCENT_PTS = sampleSpline(CRESCENT_BODY, 6);
+const WING_PTS = sampleSpline(WING_MAIN, 6);
+const WINGTIP_PTS = sampleSpline(WING_TIP, 6);
+
+// ─── Soft zone lifts (mark px) ────────────────────────────────────────────────
+interface Zone {
+  poly: readonly Pt[];
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+  lift: number;
+  feather: number;
+  crease: number;
+  creaseW: number;
+}
+
+function makeZone(
+  poly: readonly Pt[],
+  lift: number,
+  feather: number,
+  crease = 0,
+  creaseW = 0,
+): Zone {
+  let x0 = Infinity;
+  let y0 = Infinity;
+  let x1 = -Infinity;
+  let y1 = -Infinity;
+  for (const [x, y] of poly) {
+    if (x < x0) x0 = x;
+    if (y < y0) y0 = y;
+    if (x > x1) x1 = x;
+    if (y > y1) y1 = y;
+  }
+  const m = Math.max(feather, creaseW);
+  return { poly, x0: x0 - m, y0: y0 - m, x1: x1 + m, y1: y1 + m, lift, feather, crease, creaseW };
+}
+
+function zoneAt(z: Zone, x: number, y: number): number {
+  if (x < z.x0 || x > z.x1 || y < z.y0 || y > z.y1) return 0;
+  const d = insideAndDist(z.poly, x, y);
+  let v = 0;
+  if (d > 0) v = z.lift * smooth01(d / z.feather);
+  if (z.crease !== 0) {
+    const a = d < 0 ? -d : d;
+    if (a < z.creaseW) v -= z.crease * (1 - a / z.creaseW);
+  }
+  return v;
+}
+
+const ZONES: Zone[] = [
+  makeZone(FACE_PTS, 4, 16),
+  makeZone(BROW_PTS, 3.5, 8, 1.2, 6),
+  makeZone(CRESCENT_PTS, 3, 10, 1, 7),
+  makeZone(WING_PTS, 6.5, 12, 2.2, 9),
+  makeZone(WINGTIP_PTS, 5, 8, 1.5, 6),
+  makeZone(ellipsePts(76.5, 52, 48, 30), 5, 20),
+  makeZone(ellipsePts(72, 125, 34, 32), 4, 24),
+  makeZone(ellipsePts(79.5, 77, 8, 12), 5, 7),
+  makeZone(ellipsePts(54, 59, 16, 16), -4, 12),
+  makeZone(ellipsePts(105, 59, 16, 16), -4, 12),
+  makeZone(ellipsePts(18, 14, 15, 15), 2.5, 12),
+  makeZone(ellipsePts(134, 13, 14, 14), 2.5, 12),
+];
+
+// ─── Height field (mark px) ───────────────────────────────────────────────────
+const RIM_PX = 11;
+const BODY_PX = 18;
+const EDGE_TAPER_PX = 20;
+const BACK_DOME_PX = 4;
+
+function surfaceZpx(x: number, y: number, dEdge: number): number {
+  const taper = smooth01(dEdge / EDGE_TAPER_PX);
+  let z = RIM_PX + BODY_PX * taper;
+  if (taper > 0 && dEdge > 0) {
+    let add = 0;
+    for (let i = 0; i < ZONES.length; i++) add += zoneAt(ZONES[i], x, y);
+    z += taper * add;
+  }
+  return z;
+}
+
+// ─── Closed shell geometry (front height-field + dome back + rim wall) ────────
+const GRID_H_PX = 2.15;
+
+function buildOwlGeometry(): THREE.BufferGeometry {
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const [x, y] of SILHOUETTE) {
+    if (x < minX) minX = x;
+    if (y < minY) minY = y;
+    if (x > maxX) maxX = x;
+    if (y > maxY) maxY = y;
+  }
+  const H = GRID_H_PX;
+  minX -= H;
+  minY -= H;
+  maxX += H;
+  maxY += H;
+  const cols = Math.round((maxX - minX) / H) + 1;
+  const rows = Math.round((maxY - minY) / H) + 1;
+
+  const idx = new Int32Array(cols * rows).fill(-1);
+  const dEdgeArr = new Float32Array(cols * rows);
+  const pxX = new Float32Array(cols * rows);
+  const pxY = new Float32Array(cols * rows);
+  const onContour = new Uint8Array(cols * rows);
+  const positions: number[] = [];
+  const uvs: number[] = [];
+  let frontCount = 0;
+
+  for (let r = 0; r < rows; r++) {
+    const y = minY + r * H;
+    for (let c = 0; c < cols; c++) {
+      const x = minX + c * H;
+      const d = insideAndDist(CONTOUR, x, y);
+      let vx = x;
+      let vy = y;
+      let projected = false;
+      if (d < 0) {
+        if (d < -0.35 * H) continue;
+        const [nx, ny] = nearestOnPoly(CONTOUR, x, y);
+        const off2 = (nx - x) * (nx - x) + (ny - y) * (ny - y);
+        if (off2 > 0.6 * H * (0.6 * H)) continue;
+        vx = nx;
+        vy = ny;
+        projected = true;
+      }
+      idx[r * cols + c] = frontCount;
+      dEdgeArr[frontCount] = d;
+      pxX[frontCount] = vx;
+      pxY[frontCount] = vy;
+      onContour[frontCount] = projected ? 1 : 0;
+      const [wx, wy] = toWorld(vx, vy);
+      positions.push(wx, wy, surfaceZpx(vx, vy, d) * S);
+      uvs.push(vx / MARK_W, 1 - vy / MARK_H);
+      frontCount++;
+    }
+  }
+
+  if (frontCount < 3) throw new Error("OwlCore: empty grid");
+
+  // Back shell: same vertices, shallow dome driven by the stored edge distance.
+  for (let i = 0; i < frontCount; i++) {
+    const wx = positions[i * 3];
+    const wy = positions[i * 3 + 1];
+    const bz = -BACK_DOME_PX * smooth01(dEdgeArr[i] / 34) * S;
+    positions.push(wx, wy, bz);
+    uvs.push(uvs[i * 2], uvs[i * 2 + 1]);
+  }
+
+  const indices: number[] = [];
+  const directed = new Set<number>();
+  const key = (a: number, b: number): number => a * frontCount + b;
+
+  for (let r = 0; r < rows - 1; r++) {
+    for (let c = 0; c < cols - 1; c++) {
+      const a = idx[r * cols + c];
+      const b = idx[r * cols + c + 1];
+      const d = idx[(r + 1) * cols + c];
+      const e = idx[(r + 1) * cols + c + 1];
+      if (a < 0 || b < 0 || d < 0 || e < 0) continue;
+      indices.push(a, b, e, a, e, d);
+      const A = a + frontCount;
+      const B = b + frontCount;
+      const D = d + frontCount;
+      const E = e + frontCount;
+      indices.push(A, E, B, A, D, E);
+      directed.add(key(a, b));
+      directed.add(key(b, e));
+      directed.add(key(e, a));
+      directed.add(key(a, e));
+      directed.add(key(e, d));
+      directed.add(key(d, a));
+    }
+  }
+
+  // Boundary loop(s): directed front edges with no reverse twin.
+  const next = new Map<number, number>();
+  for (const k of directed) {
+    const a = Math.floor(k / frontCount);
+    const b = k - a * frontCount;
+    if (!directed.has(key(b, a))) next.set(a, b);
+  }
+  if (next.size === 0) throw new Error("OwlCore: no boundary");
+
+  // Snap every boundary vertex onto the contour so the outline is a chain of
+  // spline chords — never grid stair-steps (rim cells are near-flat, so the
+  // vertex moves stay visually invisible away from the silhouette).
+  const snap = (i: number): void => {
+    if (onContour[i]) return;
+    const [nx, ny] = nearestOnPoly(CONTOUR, pxX[i], pxY[i]);
+    const [wx, wy] = toWorld(nx, ny);
+    const bi = i + frontCount;
+    positions[i * 3] = wx;
+    positions[i * 3 + 1] = wy;
+    positions[i * 3 + 2] = RIM_PX * S;
+    positions[bi * 3] = wx;
+    positions[bi * 3 + 1] = wy;
+    positions[bi * 3 + 2] = 0;
+    uvs[i * 2] = nx / MARK_W;
+    uvs[i * 2 + 1] = 1 - ny / MARK_H;
+    uvs[bi * 2] = nx / MARK_W;
+    uvs[bi * 2 + 1] = 1 - ny / MARK_H;
+    dEdgeArr[i] = 0;
+    onContour[i] = 1;
+  };
+  for (const i of next.keys()) snap(i);
+  for (const i of next.values()) snap(i);
+
+  const visited = new Set<number>();
+  const wallQuad = (i: number, j: number): void => {
+    const fi = i;
+    const fj = j;
+    const bi = i + frontCount;
+    const bj = j + frontCount;
+    indices.push(fi, bi, bj, fi, bj, fj);
+  };
+  for (const s of next.keys()) {
+    if (visited.has(s)) continue;
+    const chain: number[] = [];
+    let cur: number | undefined = s;
+    while (cur !== undefined && !visited.has(cur)) {
+      visited.add(cur);
+      chain.push(cur);
+      cur = next.get(cur);
+    }
+    for (let i = 0; i + 1 < chain.length; i++) wallQuad(chain[i], chain[i + 1]);
+    if (cur === s && chain.length > 1) wallQuad(chain[chain.length - 1], s);
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setIndex(indices);
   geo.computeVertexNormals();
   return geo;
 }
 
-// ─── Extrude options (higher bevel segments = rounded edges) ──────────────────
-const BEVEL = {
-  bevelEnabled: true,
-  bevelThickness: 0.009,
-  bevelSize: 0.007,
-  bevelSegments: 2,
-  curveSegments: 2,
-} as const;
+// ─── Runtime Canvas2D skins (logo pixel space) ───────────────────────────────
+const TEX_W = 1024;
+const TEX_H = Math.round((TEX_W * MARK_H) / MARK_W);
+const K = TEX_W / MARK_W;
 
-const BEVEL_SMALL = {
-  bevelEnabled: true,
-  bevelThickness: 0.004,
-  bevelSize: 0.003,
-  bevelSegments: 2,
-  curveSegments: 2,
-} as const;
-
-// ─── Layer depths (world z) — clear separation, no coplanar faces ─────────────
-const Z_BACK = 0.0;
-const D_BACK = 0.13;
-const Z_FACE = 0.138;
-const D_FACE = 0.03;
-const Z_ACCENT = 0.174;
-const D_ACCENT = 0.036;
-const Z_WING = 0.174;
-const D_WING = 0.04;
-const Z_PUPIL = 0.176;
-const D_PUPIL = 0.024;
-const Z_IRIS = 0.176;
-const Z_RING = 0.204;
-const Z_GLINT = 0.206;
-const D_GLINT = 0.008;
-
-// ─── Material presets (polished metal / satin ceramic hybrid) ─────────────────
-const NAVY = "#24344B";
-const WHITE = "#F8FAFD";
-const AZURE = "#2C5FD6";
-
-interface MatProps {
-  metalness: number;
-  roughness: number;
-  clearcoat: number;
-  clearcoatRoughness: number;
-  reflectivity: number;
+function pathPoly(g: CanvasRenderingContext2D, poly: readonly Pt[]): void {
+  g.beginPath();
+  g.moveTo(poly[0][0] * K, poly[0][1] * K);
+  for (let i = 1; i < poly.length; i++) g.lineTo(poly[i][0] * K, poly[i][1] * K);
+  g.closePath();
 }
 
-const MAT_NAVY: MatProps = {
-  metalness: 0.52,
-  roughness: 0.26,
-  clearcoat: 0.72,
-  clearcoatRoughness: 0.18,
-  reflectivity: 0.6,
-};
-const MAT_CERAMIC: MatProps = {
-  metalness: 0.06,
-  roughness: 0.34,
-  clearcoat: 0.85,
-  clearcoatRoughness: 0.22,
-  reflectivity: 0.5,
-};
-const MAT_AZURE: MatProps = {
-  metalness: 0.56,
-  roughness: 0.27,
-  clearcoat: 0.74,
-  clearcoatRoughness: 0.2,
-  reflectivity: 0.6,
-};
-const MAT_PUPIL: MatProps = {
-  metalness: 0.42,
-  roughness: 0.19,
-  clearcoat: 0.9,
-  clearcoatRoughness: 0.12,
-  reflectivity: 0.65,
-};
-
-interface LayerMeshProps {
-  pts: readonly Pt[];
-  z: number;
-  depth: number;
-  color: string;
-  mat: MatProps;
-  dome?: number;
-  bevel?: typeof BEVEL | typeof BEVEL_SMALL;
+function radialAt(
+  g: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  r: number,
+  inner: string,
+  outer: string,
+): void {
+  const grad = g.createRadialGradient(cx * K, cy * K, 1, cx * K, cy * K, r * K);
+  grad.addColorStop(0, inner);
+  grad.addColorStop(1, outer);
+  g.fillStyle = grad;
+  g.fillRect((cx - r) * K, (cy - r) * K, r * 2 * K, r * 2 * K);
 }
 
-function LayerMesh({
-  pts,
-  z,
-  depth,
-  color,
-  mat,
-  dome = 0,
-  bevel = BEVEL,
-}: LayerMeshProps) {
-  const geometry = useMemo(() => {
-    const geo = new THREE.ExtrudeGeometry(ptsToShape(pts), {
-      depth,
-      ...bevel,
+function paintAlbedo(): THREE.CanvasTexture {
+  const c = document.createElement("canvas");
+  c.width = TEX_W;
+  c.height = TEX_H;
+  const g = c.getContext("2d")!;
+
+  const base = g.createLinearGradient(0, 0, 0, TEX_H);
+  base.addColorStop(0, "#2E4060");
+  base.addColorStop(0.5, "#24344B");
+  base.addColorStop(1, "#1A2739");
+  g.fillStyle = base;
+  g.fillRect(0, 0, TEX_W, TEX_H);
+
+  const sheen = g.createRadialGradient(
+    TEX_W * 0.5,
+    TEX_H * 0.32,
+    10,
+    TEX_W * 0.5,
+    TEX_H * 0.32,
+    TEX_W * 0.62,
+  );
+  sheen.addColorStop(0, "rgba(125,165,235,0.15)");
+  sheen.addColorStop(1, "rgba(125,165,235,0)");
+  g.fillStyle = sheen;
+  g.fillRect(0, 0, TEX_W, TEX_H);
+
+  g.save();
+  pathPoly(g, FACE_PTS);
+  g.shadowColor = "rgba(60,80,115,0.6)";
+  g.shadowBlur = 16;
+  const face = g.createLinearGradient(0, TEX_H * 0.18, 0, TEX_H);
+  face.addColorStop(0, "#FFFFFF");
+  face.addColorStop(0.55, "#F5F9FD");
+  face.addColorStop(1, "#E7EEF8");
+  g.fillStyle = face;
+  g.fill();
+  g.restore();
+
+  g.save();
+  pathPoly(g, BROW_PTS);
+  g.shadowColor = "rgba(8,14,28,0.55)";
+  g.shadowBlur = 10;
+  g.fillStyle = "#1C2A40";
+  g.fill();
+  g.restore();
+
+  g.save();
+  pathPoly(g, CRESCENT_PTS);
+  g.shadowColor = "rgba(8,14,28,0.5)";
+  g.shadowBlur = 10;
+  g.fillStyle = "#1E2C43";
+  g.fill();
+  g.restore();
+
+  g.save();
+  pathPoly(g, WING_PTS);
+  g.shadowColor = "rgba(10,20,50,0.5)";
+  g.shadowBlur = 12;
+  const wing = g.createLinearGradient(TEX_W * 0.55, TEX_H * 0.45, TEX_W, TEX_H * 0.95);
+  wing.addColorStop(0, "#4076EE");
+  wing.addColorStop(1, "#2749BE");
+  g.fillStyle = wing;
+  g.fill();
+  g.restore();
+
+  g.save();
+  pathPoly(g, WINGTIP_PTS);
+  g.fillStyle = "#2A50C8";
+  g.fill();
+  g.restore();
+
+  radialAt(g, 54, 59, 24, "rgba(8,12,24,0.42)", "rgba(8,12,24,0)");
+  radialAt(g, 105, 59, 24, "rgba(8,12,24,0.42)", "rgba(8,12,24,0)");
+  radialAt(g, 17, 12, 17, "rgba(10,16,30,0.3)", "rgba(10,16,30,0)");
+  radialAt(g, 135, 11, 16, "rgba(10,16,30,0.3)", "rgba(10,16,30,0)");
+
+  for (let i = 0; i < 1400; i++) {
+    const x = Math.random() * TEX_W;
+    const y = Math.random() * TEX_H;
+    g.fillStyle = Math.random() < 0.5 ? "rgba(255,255,255,0.035)" : "rgba(0,0,0,0.035)";
+    g.fillRect(x, y, 1.6, 1.6);
+  }
+
+  const vig = g.createRadialGradient(
+    TEX_W / 2,
+    TEX_H / 2,
+    TEX_W * 0.34,
+    TEX_W / 2,
+    TEX_H / 2,
+    TEX_W * 0.78,
+  );
+  vig.addColorStop(0, "rgba(0,0,0,0)");
+  vig.addColorStop(1, "rgba(10,14,24,0.15)");
+  g.fillStyle = vig;
+  g.fillRect(0, 0, TEX_W, TEX_H);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+function paintOrm(): THREE.CanvasTexture {
+  const c = document.createElement("canvas");
+  c.width = TEX_W;
+  c.height = TEX_H;
+  const g = c.getContext("2d")!;
+
+  g.fillStyle = "rgb(255,89,209)";
+  g.fillRect(0, 0, TEX_W, TEX_H);
+
+  pathPoly(g, FACE_PTS);
+  g.fillStyle = "rgb(255,118,26)";
+  g.fill();
+
+  pathPoly(g, BROW_PTS);
+  g.fillStyle = "rgb(255,64,235)";
+  g.fill();
+
+  pathPoly(g, CRESCENT_PTS);
+  g.fillStyle = "rgb(255,70,230)";
+  g.fill();
+
+  pathPoly(g, WING_PTS);
+  g.fillStyle = "rgb(255,76,224)";
+  g.fill();
+
+  pathPoly(g, WINGTIP_PTS);
+  g.fillStyle = "rgb(255,76,224)";
+  g.fill();
+
+  radialAt(g, 54, 59, 24, "rgba(255,168,150,0.6)", "rgba(255,168,150,0)");
+  radialAt(g, 105, 59, 24, "rgba(255,168,150,0.6)", "rgba(255,168,150,0)");
+
+  for (let i = 0; i < 36; i++) {
+    radialAt(
+      g,
+      Math.random() * MARK_W,
+      Math.random() * MARK_H,
+      10 + Math.random() * 26,
+      Math.random() < 0.5 ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.045)",
+      "rgba(0,0,0,0)",
+    );
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.NoColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+function paintEyeTexture(): THREE.CanvasTexture {
+  const W = 512;
+  const H = 256;
+  const c = document.createElement("canvas");
+  c.width = W;
+  c.height = H;
+  const g = c.getContext("2d")!;
+  const cx = 128;
+  const cy = 128;
+
+  const sclera = g.createLinearGradient(0, 0, 0, H);
+  sclera.addColorStop(0, "#FFFFFF");
+  sclera.addColorStop(1, "#E8EEF7");
+  g.fillStyle = sclera;
+  g.fillRect(0, 0, W, H);
+
+  const iris = g.createRadialGradient(cx, cy, 36, cx, cy, 100);
+  iris.addColorStop(0, "#3B82F6");
+  iris.addColorStop(0.55, "#2C5FD6");
+  iris.addColorStop(0.85, "#1D4ED8");
+  iris.addColorStop(1, "#152C6B");
+  g.fillStyle = iris;
+  g.beginPath();
+  g.arc(cx, cy, 100, 0, Math.PI * 2);
+  g.fill();
+
+  g.save();
+  g.strokeStyle = "rgba(147,197,253,0.16)";
+  g.lineWidth = 2;
+  for (let i = 0; i < 36; i++) {
+    const a = (i / 36) * Math.PI * 2;
+    g.beginPath();
+    g.moveTo(cx + Math.cos(a) * 44, cy + Math.sin(a) * 44);
+    g.lineTo(cx + Math.cos(a) * 90, cy + Math.sin(a) * 90);
+    g.stroke();
+  }
+  g.restore();
+
+  g.strokeStyle = "rgba(10,16,32,0.9)";
+  g.lineWidth = 12;
+  g.beginPath();
+  g.arc(cx, cy, 94, 0, Math.PI * 2);
+  g.stroke();
+
+  g.fillStyle = "#0A1020";
+  g.beginPath();
+  g.arc(cx, cy, 74, 0, Math.PI * 2);
+  g.fill();
+
+  g.fillStyle = "rgba(255,255,255,0.95)";
+  g.beginPath();
+  g.arc(cx + 30, cy - 26, 19, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = "rgba(255,255,255,0.5)";
+  g.beginPath();
+  g.arc(cx - 22, cy + 24, 9, 0, Math.PI * 2);
+  g.fill();
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+// ─── Eyes: embedded globes with painted irises, gaze and lids ────────────────
+const RG_PX = 12.5;
+const PROTRUDE_PX = 8;
+const LID_U_OPEN = -0.7;
+const LID_U_CLOSED = 0.7;
+const LID_L_OPEN = 0.17;
+const LID_L_CLOSED = -0.87;
+
+interface GazeState {
+  tx: number;
+  ty: number;
+  x: number;
+  y: number;
+}
+
+interface BlinkState {
+  t: number;
+  phase: number;
+  next: number;
+}
+
+interface EyeProps {
+  cx: number;
+  cy: number;
+  gaze: { current: GazeState };
+  blink: { current: BlinkState };
+  tex: THREE.Texture;
+}
+
+function Eye({ cx, cy, gaze, blink, tex }: EyeProps) {
+  const upperRef = useRef<THREE.Mesh>(null);
+  const lowerRef = useRef<THREE.Mesh>(null);
+  const globeRef = useRef<THREE.Mesh>(null);
+
+  const { globeGeo, upperGeo, lowerGeo, globeMat, lidMat, position } = useMemo(() => {
+    const rg = RG_PX * S;
+    const g = new THREE.SphereGeometry(rg, 24, 16);
+    const u = new THREE.SphereGeometry(rg * 1.06, 24, 8, 0, Math.PI * 2, 0, 1.309);
+    const l = new THREE.SphereGeometry(
+      rg * 1.035,
+      24,
+      6,
+      0,
+      Math.PI * 2,
+      Math.PI - 0.698,
+      0.698,
+    );
+    const gm = new THREE.MeshPhysicalMaterial({
+      map: tex,
+      roughness: 0.2,
+      metalness: 0.04,
+      clearcoat: 1,
+      clearcoatRoughness: 0.08,
+      envMapIntensity: 1.25,
     });
-    return applyDome(geo, bevel.bevelThickness, dome);
-  }, [pts, depth, bevel, dome]);
+    const lm = new THREE.MeshPhysicalMaterial({
+      color: "#E9EFF8",
+      roughness: 0.42,
+      metalness: 0.05,
+      clearcoat: 0.55,
+      clearcoatRoughness: 0.3,
+      envMapIntensity: 1,
+    });
+    const dEdge = insideAndDist(CONTOUR, cx, cy);
+    const zFloor = surfaceZpx(cx, cy, dEdge);
+    const [wx, wy] = toWorld(cx, cy);
+    const pos: [number, number, number] = [
+      wx,
+      wy,
+      (zFloor + PROTRUDE_PX - RG_PX) * S,
+    ];
+    return { globeGeo: g, upperGeo: u, lowerGeo: l, globeMat: gm, lidMat: lm, position: pos };
+  }, [cx, cy, tex]);
 
-  return (
-    <mesh geometry={geometry} position={[0, 0, z]}>
-      <meshPhysicalMaterial
-        color={color}
-        metalness={mat.metalness}
-        roughness={mat.roughness}
-        clearcoat={mat.clearcoat}
-        clearcoatRoughness={mat.clearcoatRoughness}
-        reflectivity={mat.reflectivity}
-      />
-    </mesh>
-  );
-}
-
-// ─── Layered eye: iris disc + animated outer ring ─────────────────────────────
-function IrisRing({ cx, cy, radius }: { cx: number; cy: number; radius: number }) {
-  const ref = useRef<THREE.Mesh>(null);
-  useFrame((state) => {
-    if (ref.current) {
-      const mat = ref.current.material as THREE.MeshPhysicalMaterial;
-      mat.emissiveIntensity = 0.32 + Math.sin(state.clock.elapsedTime * 0.9) * 0.12;
+  useFrame(() => {
+    const gz = gaze.current;
+    if (globeRef.current) {
+      globeRef.current.rotation.y = gz.x;
+      globeRef.current.rotation.x = gz.y;
     }
+    const t = blink.current.t;
+    if (upperRef.current) upperRef.current.rotation.x = LID_U_OPEN + t * (LID_U_CLOSED - LID_U_OPEN);
+    if (lowerRef.current) lowerRef.current.rotation.x = LID_L_OPEN + t * (LID_L_CLOSED - LID_L_OPEN);
   });
-  const [wx, wy] = toWorld(cx, cy);
+
   return (
-    <mesh ref={ref} position={[wx, wy, Z_RING]}>
-      <torusGeometry args={[radius * S, 0.006, 6, 24]} />
-      <meshPhysicalMaterial
-        color="#3B82F6"
-        emissive="#2563EB"
-        emissiveIntensity={0.32}
-        metalness={0.42}
-        roughness={0.24}
-        clearcoat={0.8}
-        clearcoatRoughness={0.16}
-      />
-    </mesh>
+    <group position={position}>
+      <mesh ref={globeRef} geometry={globeGeo} material={globeMat} />
+      <mesh ref={upperRef} geometry={upperGeo} material={lidMat} />
+      <mesh ref={lowerRef} geometry={lowerGeo} material={lidMat} />
+    </group>
   );
 }
 
-function IrisDisc({ cx, cy, radius }: { cx: number; cy: number; radius: number }) {
-  const [wx, wy] = toWorld(cx, cy);
-  return (
-    <mesh position={[wx, wy, Z_IRIS]}>
-      <circleGeometry args={[radius * S, 28]} />
-      <meshStandardMaterial
-        color="#1D4ED8"
-        metalness={0.45}
-        roughness={0.26}
-      />
-    </mesh>
-  );
+// ─── Blink timing (corporate: quick, subtle, synchronized) ───────────────────
+const BLINK_DUR = 0.42;
+
+function easeInOutCubic(t: number): number {
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+}
+
+function blinkCurve(p: number): number {
+  if (p < 0.4) return easeInOutCubic(p / 0.4);
+  if (p < 0.52) return 1;
+  return easeInOutCubic(1 - (p - 0.52) / 0.48);
+}
+
+declare global {
+  interface Window {
+    __owlPose?: (yawDeg: number, pitchDeg: number) => void;
+    __owlBlink?: () => void;
+  }
 }
 
 // ─── Main component ───────────────────────────────────────────────────────────
 export function OwlCore() {
   const groupRef = useRef<THREE.Group>(null);
-  const targetYaw = useRef(0);
-  const targetPitch = useRef(0);
-  const currentYaw = useRef(0);
-  const currentPitch = useRef(0);
+  const pose = useRef({ ty: 0, tp: 0, y: 0, p: 0, locked: false });
+  const gaze = useRef<GazeState>({ tx: 0, ty: 0, x: 0, y: 0 });
+  const blink = useRef<BlinkState>({ t: 0, phase: -1, next: 3.5 });
+
+  const bodyGeo = useMemo(() => buildOwlGeometry(), []);
+  const albedo = useMemo(() => paintAlbedo(), []);
+  const orm = useMemo(() => paintOrm(), []);
+  const eyeTex = useMemo(() => paintEyeTexture(), []);
+  const bodyMat = useMemo(
+    () =>
+      new THREE.MeshPhysicalMaterial({
+        map: albedo,
+        metalnessMap: orm,
+        roughnessMap: orm,
+        metalness: 1,
+        roughness: 1,
+        clearcoat: 0.5,
+        clearcoatRoughness: 0.28,
+        envMapIntensity: 1.05,
+      }),
+    [albedo, orm],
+  );
 
   useEffect(() => {
+    const shot = new URLSearchParams(window.location.search).has("owlshot");
     const onMove = (e: PointerEvent) => {
+      if (pose.current.locked) return;
       const nx = (e.clientX / window.innerWidth) * 2 - 1;
       const ny = (e.clientY / window.innerHeight) * 2 - 1;
-      targetYaw.current = nx * 0.18;
-      targetPitch.current = ny * 0.1;
+      pose.current.ty = nx * 0.18;
+      pose.current.tp = ny * 0.1;
+      gaze.current.tx = nx * 0.1;
+      gaze.current.ty = ny * 0.06;
     };
     window.addEventListener("pointermove", onMove, { passive: true });
-    return () => window.removeEventListener("pointermove", onMove);
+    if (shot) {
+      blink.current.next = Number.POSITIVE_INFINITY;
+      window.__owlPose = (yawDeg: number, pitchDeg: number) => {
+        pose.current.locked = true;
+        pose.current.ty = (yawDeg * Math.PI) / 180;
+        pose.current.tp = (pitchDeg * Math.PI) / 180;
+        pose.current.y = pose.current.ty;
+        pose.current.p = pose.current.tp;
+        gaze.current.tx = 0;
+        gaze.current.ty = 0;
+        gaze.current.x = 0;
+        gaze.current.y = 0;
+      };
+      window.__owlBlink = () => {
+        blink.current.phase = 0;
+        blink.current.t = 0;
+      };
+    }
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      if (shot) {
+        delete window.__owlPose;
+        delete window.__owlBlink;
+      }
+    };
   }, []);
 
-  useFrame((state) => {
+  useFrame((state, delta) => {
+    const dt = Math.min(delta, 0.05);
     const t = state.clock.elapsedTime;
-    currentYaw.current += (targetYaw.current - currentYaw.current) * 0.06;
-    currentPitch.current += (targetPitch.current - currentPitch.current) * 0.06;
+
+    const ps = pose.current;
+    if (!ps.locked) {
+      ps.y += (ps.ty - ps.y) * 0.06;
+      ps.p += (ps.tp - ps.p) * 0.06;
+    }
+
+    const gz = gaze.current;
+    gz.x += (gz.tx - gz.x) * 0.08;
+    gz.y += (gz.ty - gz.y) * 0.08;
+
+    const b = blink.current;
+    if (b.phase >= 0) {
+      b.phase += dt / BLINK_DUR;
+      if (b.phase >= 1) {
+        b.phase = -1;
+        b.t = 0;
+        b.next = 4 + Math.random() * 3.5;
+      } else {
+        b.t = blinkCurve(b.phase);
+      }
+    } else {
+      b.next -= dt;
+      if (b.next <= 0) {
+        b.phase = 0;
+        b.t = blinkCurve(0);
+      }
+    }
+
     if (groupRef.current) {
       groupRef.current.position.y = Math.sin(t * 0.55) * 0.045;
-      groupRef.current.rotation.y = currentYaw.current;
-      groupRef.current.rotation.x = currentPitch.current;
+      groupRef.current.rotation.y = ps.y;
+      groupRef.current.rotation.x = ps.p;
     }
   });
 
   return (
     <group ref={groupRef}>
-      {/* 1. Navy back plate */}
-      <LayerMesh
-        pts={SILHOUETTE}
-        z={Z_BACK}
-        depth={D_BACK}
-        color={NAVY}
-        mat={MAT_NAVY}
-        dome={0.012}
-      />
-
-      {/* 2. White ceramic face */}
-      <LayerMesh
-        pts={WHITE_FACE}
-        z={Z_FACE}
-        depth={D_FACE}
-        color={WHITE}
-        mat={MAT_CERAMIC}
-        dome={0.016}
-      />
-
-      {/* 3a. Brow + horns — defined metallic contour */}
-      <LayerMesh
-        pts={BROW_HORNS}
-        z={Z_ACCENT}
-        depth={D_ACCENT}
-        color={NAVY}
-        mat={MAT_NAVY}
-        dome={0.006}
-      />
-
-      {/* 3b. Crescent + lids + beak */}
-      <LayerMesh
-        pts={CRESCENT_BODY}
-        z={Z_ACCENT}
-        depth={D_ACCENT}
-        color={NAVY}
-        mat={MAT_NAVY}
-        dome={0.008}
-      />
-
-      {/* 4a/b. Azure wing — premium metallic finish */}
-      <LayerMesh
-        pts={WING_MAIN}
-        z={Z_WING}
-        depth={D_WING}
-        color={AZURE}
-        mat={MAT_AZURE}
-        dome={0.012}
-      />
-      <LayerMesh
-        pts={WING_TIP}
-        z={Z_WING}
-        depth={D_WING}
-        color={AZURE}
-        mat={MAT_AZURE}
-        dome={0.006}
-        bevel={BEVEL_SMALL}
-      />
-
-      {/* 5. Eyes — iris disc, pupil, animated ring, glint */}
-      <IrisDisc cx={105} cy={59} radius={11.5} />
-      <IrisDisc cx={54} cy={59} radius={11.5} />
-      <LayerMesh
-        pts={PUPIL_R}
-        z={Z_PUPIL}
-        depth={D_PUPIL}
-        color="#0F172A"
-        mat={MAT_PUPIL}
-        dome={0.004}
-        bevel={BEVEL_SMALL}
-      />
-      <LayerMesh
-        pts={PUPIL_L}
-        z={Z_PUPIL}
-        depth={D_PUPIL}
-        color="#0F172A"
-        mat={MAT_PUPIL}
-        dome={0.004}
-        bevel={BEVEL_SMALL}
-      />
-      <IrisRing cx={105} cy={59} radius={12} />
-      <IrisRing cx={54} cy={59} radius={12} />
-
-      {/* Optical highlights */}
-      <LayerMesh
-        pts={GLINT_R}
-        z={Z_GLINT}
-        depth={D_GLINT}
-        color="#FFFFFF"
-        mat={{ metalness: 0, roughness: 0.12, clearcoat: 0, clearcoatRoughness: 0.05, reflectivity: 0.3 }}
-        bevel={BEVEL_SMALL}
-      />
-      <LayerMesh
-        pts={GLINT_L}
-        z={Z_GLINT}
-        depth={D_GLINT}
-        color="#FFFFFF"
-        mat={{ metalness: 0, roughness: 0.12, clearcoat: 0, clearcoatRoughness: 0.05, reflectivity: 0.3 }}
-        bevel={BEVEL_SMALL}
-      />
+      <mesh geometry={bodyGeo} material={bodyMat} />
+      <Eye cx={54} cy={59} gaze={gaze} blink={blink} tex={eyeTex} />
+      <Eye cx={105} cy={59} gaze={gaze} blink={blink} tex={eyeTex} />
     </group>
   );
 }

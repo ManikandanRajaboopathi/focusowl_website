@@ -1,0 +1,35 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "main": ".open-next/worker.js",
+  "name": "noisy-pond-1989",
+  // Keep at or after 2026-08-04 so nodejs_compat + nodejs_compat_v2 stay default-on.
+  // nodejs_compat is also listed explicitly for Mongoose / node:tls / SMTP.
+  "compatibility_date": "2026-11-29",
+  "compatibility_flags": [
+    "nodejs_compat",
+    "global_fetch_strictly_public"
+  ],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    {
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "noisy-pond-1989"
+    }
+  ],
+  // OpenNext incremental cache — create once on the partner account:
+  //   npx wrangler r2 bucket create focus-owl-tech-cache
+  
+  "images": {
+    "binding": "IMAGES"
+  },
+  "observability": {
+    "enabled": true
+  }
+  // Secrets (set with wrangler secret put, never commit values):
+  //   MONGODB_URI, ZOHO_MAIL_USER, ZOHO_APP_PASSWORD
+  // Optional non-secret vars (wrangler.jsonc "vars" or dashboard):
+  //   NEXT_PUBLIC_SITE_URL, CONTACT_TO_EMAIL, ZOHO_SMTP_HOST, RATE_LIMIT_*
+}
